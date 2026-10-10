@@ -1,8 +1,10 @@
 include(FetchContent)
+# Download a release archive rather than a git clone: faster, checksum-verified,
+# and no read-only .git objects that make deleting build/ prompt for confirmation.
 FetchContent_Declare(doctest
-    GIT_REPOSITORY https://github.com/doctest/doctest.git
-    GIT_TAG v2.5.3
-    GIT_SHALLOW TRUE
+    URL https://github.com/doctest/doctest/archive/refs/tags/v2.5.3.tar.gz
+    URL_HASH SHA256=174ebc4e769928959614789c5b4e9c3d0a0f81a62bb608756b127bfebfb21331
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE
     SYSTEM
 )
 FetchContent_MakeAvailable(doctest)
