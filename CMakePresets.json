@@ -1,0 +1,81 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 28,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "native-base",
+      "hidden": true,
+      "generator": "Ninja",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_CXX_FLAGS": "-g",
+        "REVEALCPP_WARNINGS_AS_ERRORS": "ON",
+        "REVEALCPP_ENABLE_ASAN": "ON"
+      }
+    },
+    {
+      "name": "native-release",
+      "inherits": "native-base",
+      "displayName": "Native release, clang (-g, ASAN/UBSan, -Werror, Safe Buffers)",
+      "binaryDir": "${sourceDir}/build/native-release",
+      "cacheVariables": {
+        "CMAKE_CXX_COMPILER": "clang++"
+      }
+    },
+    {
+      "name": "native-release-gcc",
+      "inherits": "native-base",
+      "displayName": "Native release, GCC (-g, ASAN/UBSan, -Werror)",
+      "binaryDir": "${sourceDir}/build/native-release-gcc",
+      "cacheVariables": {
+        "CMAKE_CXX_COMPILER": "g++"
+      }
+    },
+    {
+      "name": "wasm-release",
+      "displayName": "WebAssembly release (Emscripten)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/wasm",
+      "toolchainFile": "$env{EMSDK}/upstream/emscripten/cmake/Modules/Platform/Emscripten.cmake",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "REVEALCPP_WARNINGS_AS_ERRORS": "OFF",
+        "REVEALCPP_ENABLE_ASAN": "OFF"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "native-release",
+      "configurePreset": "native-release"
+    },
+    {
+      "name": "native-release-gcc",
+      "configurePreset": "native-release-gcc"
+    },
+    {
+      "name": "wasm-release",
+      "configurePreset": "wasm-release"
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "native-release",
+      "configurePreset": "native-release",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "native-release-gcc",
+      "configurePreset": "native-release-gcc",
+      "output": {
+        "outputOnFailure": true
+      }
+    }
+  ]
+}

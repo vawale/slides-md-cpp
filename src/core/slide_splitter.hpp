@@ -1,0 +1,15 @@
+#pragma once
+
+#include <string_view>
+#include <vector>
+
+namespace revealcpp
+{
+
+    // Splits a markdown deck into per-slide markdown sources.
+    // A line consisting only of "---" (surrounding whitespace allowed) separates
+    // slides, except inside fenced code blocks.
+    // Returned views point into `deck`, which must outlive them.
+    [[nodiscard]] std::vector<std::string_view> split_slides(std::string_view deck);
+
+} // namespace revealcpp

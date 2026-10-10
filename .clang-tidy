@@ -1,0 +1,354 @@
+Checks: >
+  *,
+  -abseil-*,
+  -altera-*,
+  -bugprone-branch-clone,
+  -bugprone-easily-swappable-parameters,
+  -bugprone-exception-escape,
+  -bugprone-forward-declaration-namespace,
+  -bugprone-implicit-widening-of-multiplication-result,
+  -bugprone-macro-parentheses,
+  -bugprone-misplaced-widening-cast,
+  -bugprone-narrowing-conversions,
+  -bugprone-random-generator-seed,
+  -bugprone-signed-bitwise,
+  -bugprone-suspicious-include,
+  -bugprone-throwing-static-initialization,
+  -bugprone-unchecked-optional-access,
+  -cert-dcl21-cpp,
+  -cert-err58-cpp,
+  -cert-msc30-c,
+  -cert-msc32-c,
+  -cert-msc50-cpp,
+  -cert-msc51-cpp,
+  -clang-analyzer-core.CallAndMessage,
+  -clang-analyzer-core.UndefinedBinaryOperatorResult,
+  -clang-analyzer-cplusplus.NewDeleteLeaks,
+  -clang-analyzer-deadcode.DeadStores,
+  -clang-analyzer-optin.cplusplus.UninitializedObject,
+  -clang-analyzer-optin.cplusplus.VirtualCall,
+  -clang-analyzer-optin.portability.UnixAPI,
+  -clang-analyzer-unix.API,
+  -clang-diagnostic-ctad-maybe-unsupported,
+  -clang-diagnostic-nrvo,
+  -concurrency-mt-unsafe,
+  -cppcoreguidelines-avoid-c-arrays,
+  -cppcoreguidelines-avoid-const-or-ref-data-members,
+  -cppcoreguidelines-avoid-do-while,
+  -cppcoreguidelines-avoid-magic-numbers,
+  -cppcoreguidelines-avoid-non-const-global-variables,
+  -cppcoreguidelines-explicit-constructor,
+  -cppcoreguidelines-init-variables,
+  -cppcoreguidelines-macro-usage,
+  -cppcoreguidelines-narrowing-conversions,
+  -cppcoreguidelines-no-malloc,
+  -cppcoreguidelines-non-private-member-variables-in-classes,
+  -cppcoreguidelines-owning-memory,
+  -cppcoreguidelines-prefer-member-initializer,
+  -cppcoreguidelines-pro-bounds-array-to-pointer-decay,
+  -cppcoreguidelines-pro-bounds-constant-array-index,
+  -cppcoreguidelines-pro-bounds-pointer-arithmetic,
+  -cppcoreguidelines-pro-type-const-cast,
+  -cppcoreguidelines-pro-type-cstyle-cast,
+  -cppcoreguidelines-pro-type-member-init,
+  -cppcoreguidelines-pro-type-reinterpret-cast,
+  -cppcoreguidelines-pro-type-union-access,
+  -cppcoreguidelines-special-member-functions,
+  -fuchsia-*,
+  -zircon-*,
+  -google-build-using-namespace,
+  -google-explicit-constructor,
+  -google-readability-namespace-comments,
+  -google-readability-todo,
+  -google-runtime-references,
+  -hicpp-avoid-c-arrays,
+  -hicpp-explicit-conversions,
+  -hicpp-member-init,
+  -hicpp-multiway-paths-covered,
+  -hicpp-no-array-decay,
+  -hicpp-no-malloc,
+  -hicpp-noexcept-move,
+  -hicpp-signed-bitwise,
+  -hicpp-special-member-functions,
+  -llvm-header-guard,
+  -llvm-include-order,
+  -llvm-namespace-comment,
+  -llvm-prefer-static-over-anonymous-namespace,
+  -llvm-qualified-auto,
+  -llvm-use-ranges,
+  -llvmlibc-*,
+  -misc-explicit-constructor,
+  -misc-macro-parentheses,
+  -misc-misplaced-widening-cast,
+  -misc-multiple-inheritance,
+  -misc-no-recursion,
+  -misc-non-private-member-variables-in-classes,
+  -misc-use-anonymous-namespace,
+  -modernize-avoid-c-arrays,
+  -modernize-concat-nested-namespaces,
+  -modernize-pass-by-value,
+  -modernize-return-braced-init-list,
+  -modernize-use-nodiscard,
+  -modernize-use-trailing-return-type,
+  -modernize-macro-to-enum,
+  -performance-inefficient-string-concatenation,
+  -performance-no-int-to-ptr,
+  -performance-type-promotion-in-math-fn,
+  -performance-unnecessary-value-param,
+  -portability-avoid-pragma-once,
+  -readability-function-cognitive-complexity,
+  -readability-magic-numbers,
+  -readability-named-parameter,
+  -readability-qualified-auto,
+  -readability-redundant-member-init,
+  -readability-suspicious-call-argument,
+  -readability-identifier-length,
+  -google-global-names-in-headers,
+  -google-readability-casting,
+  -misc-confusable-identifiers,
+  -bugprone-reserved-identifier,
+  -misc-include-cleaner,
+  -performance-avoid-endl,
+  -cppcoreguidelines-macro-to-enum,
+  -modernize-use-constraints,
+  -modernize-use-std-numbers,
+  -performance-enum-size,
+  -readability-math-missing-parentheses,
+  -boost-use-ranges,
+  -portability-template-virtual-member-function,
+  -readability-uppercase-literal-suffix,
+  -hicpp-uppercase-literal-suffix,
+  -readability-redundant-typename,
+  -cppcoreguidelines-pro-bounds-avoid-unchecked-container-access,
+  -readability-redundant-lambda-parameter-list,
+  -modernize-use-string-view,
+  -readability-trivial-switch,
+  -misc-override-with-different-visibility,
+  -modernize-type-traits,
+
+WarningsAsErrors: '*'
+HeaderFilterRegex: '.*/(src|tests)/.*'
+CheckOptions:
+  - key: cert-dcl59-cpp.HeaderFileExtensions
+    value: h,hh,hpp,hxx
+  - key: cert-err09-cpp.CheckThrowTemporaries
+    value: '1'
+  - key: cert-err61-cpp.CheckThrowTemporaries
+    value: '1'
+  - key: cert-oop11-cpp.IncludeStyle
+    value: llvm
+  - key: cppcoreguidelines-pro-bounds-constant-array-index.IncludeStyle
+    value: '1'
+  - key: google-build-namespaces.HeaderFileExtensions
+    value: h,hh,hpp,hxx
+  - key: google-global-names-in-headers.HeaderFileExtensions
+    value: h
+  - key: google-readability-braces-around-statements.ShortStatementLines
+    value: '2'
+  - key: google-readability-function-size.BranchThreshold
+    value: '4294967295'
+  - key: google-readability-function-size.LineThreshold
+    value: '4294967295'
+  - key: google-readability-function-size.StatementThreshold
+    value: '800'
+  - key: google-readability-namespace-comments.ShortNamespaceLines
+    value: '10'
+  - key: google-readability-namespace-comments.SpacesBeforeComments
+    value: '2'
+  - key: hicpp-move-const-arg.CheckTriviallyCopyableMove
+    value: '0'
+  - key: misc-argument-comment.StrictMode
+    value: '0'
+  - key: misc-assert-side-effect.AssertMacros
+    value: assert
+  - key: misc-assert-side-effect.CheckFunctionCalls
+    value: '0'
+  - key: misc-dangling-handle.HandleClasses
+    value: 'std::basic_string_view;std::experimental::basic_string_view'
+  - key: misc-definitions-in-headers.HeaderFileExtensions
+    value: ',h,hh,hpp,hxx'
+  - key: misc-definitions-in-headers.UseHeaderFileExtension
+    value: '1'
+  - key: misc-misplaced-widening-cast.CheckImplicitCasts
+    value: '1'
+  - key: misc-move-constructor-init.IncludeStyle
+    value: llvm
+  - key: misc-sizeof-expression.WarnOnSizeOfCompareToConstant
+    value: '1'
+  - key: misc-sizeof-expression.WarnOnSizeOfConstant
+    value: '1'
+  - key: misc-sizeof-expression.WarnOnSizeOfThis
+    value: '1'
+  - key: misc-string-constructor.LargeLengthThreshold
+    value: '8388608'
+  - key: misc-string-constructor.WarnOnLargeLength
+    value: '1'
+  - key: misc-suspicious-enum-usage.StrictMode
+    value: '0'
+  - key: misc-suspicious-missing-comma.MaxConcatenatedTokens
+    value: '5'
+  - key: misc-suspicious-missing-comma.RatioThreshold
+    value: '0.200000'
+  - key: misc-suspicious-missing-comma.SizeThreshold
+    value: '5'
+  - key: misc-suspicious-string-compare.WarnOnImplicitComparison
+    value: '1'
+  - key: misc-suspicious-string-compare.WarnOnLogicalNotComparison
+    value: '0'
+  - key: misc-throw-by-value-catch-by-reference.CheckThrowTemporaries
+    value: '1'
+  - key: modernize-loop-convert.MaxCopySize
+    value: '16'
+  - key: modernize-loop-convert.MinConfidence
+    value: risky
+  - key: modernize-loop-convert.NamingStyle
+    value: lower_case
+  - key: modernize-pass-by-value.IncludeStyle
+    value: llvm
+  - key: modernize-replace-auto-ptr.IncludeStyle
+    value: llvm
+  - key: modernize-use-auto.RemoveStars
+    value: '1'
+  - key: modernize-use-default-member-init.UseAssignment
+    value: '0'
+  - key: modernize-use-emplace.ContainersWithPushBack
+    value: '::std::vector;::std::list;::std::deque'
+  - key: modernize-use-emplace.SmartPointers
+    value: '::std::shared_ptr;::std::unique_ptr;::std::auto_ptr;::std::weak_ptr'
+  - key: modernize-use-nullptr.NullMacros
+    value: 'NULL'
+  - key: modernize-use-transparent-functors.SafeMode
+    value: '0'
+  - key: performance-faster-string-find.StringLikeClasses
+    value: 'std::basic_string'
+  - key: performance-for-range-copy.WarnOnAllAutoCopies
+    value: '0'
+  - key: performance-inefficient-string-concatenation.StrictMode
+    value: '0'
+  - key: performance-move-const-arg.CheckTriviallyCopyableMove
+    value: '0'
+  - key: performance-type-promotion-in-math-fn.IncludeStyle
+    value: llvm
+  - key: readability-braces-around-statements.ShortStatementLines
+    value: '2'
+  - key: readability-function-size.BranchThreshold
+    value: '4294967295'
+  - key: readability-function-size.LineThreshold
+    value: '4294967295'
+  - key: readability-function-size.StatementThreshold
+    value: '800'
+  - key: readability-identifier-naming.AbstractClassCase
+    value: CamelCase
+  - key: readability-identifier-naming.ClassCase
+    value: CamelCase
+  - key: readability-identifier-naming.ClassConstantCase
+    value: lower_case
+  - key: readability-identifier-naming.ClassMemberCase
+    value: lower_case
+  - key: readability-identifier-naming.ClassMethodCase
+    value: lower_case
+  - key: readability-identifier-naming.ConstantCase
+    value: lower_case
+  - key: readability-identifier-naming.ConstantMemberCase
+    value: lower_case
+  - key: readability-identifier-naming.ConstantParameterCase
+    value: lower_case
+  - key: readability-identifier-naming.ConstexprFunctionCase
+    value: lower_case
+  - key: readability-identifier-naming.ConstexprMethodCase
+    value: lower_case
+  - key: readability-identifier-naming.ConstexprVariableCase
+    value: lower_case
+  - key: readability-identifier-naming.EnumCase
+    value: CamelCase
+  - key: readability-identifier-naming.EnumConstantCase
+    value: lower_case
+  - key: readability-identifier-naming.FunctionCase
+    value: lower_case
+  - key: readability-identifier-naming.GlobalConstantCase
+    value: lower_case
+  - key: readability-identifier-naming.GlobalFunctionCase
+    value: lower_case
+  - key: readability-identifier-naming.GlobalVariableCase
+    value: lower_case
+  - key: readability-identifier-naming.IgnoreFailedSplit
+    value: '0'
+  - key: readability-identifier-naming.InlineNamespaceCase
+    value: lower_case
+  - key: readability-identifier-naming.LocalConstantCase
+    value: lower_case
+  - key: readability-identifier-naming.LocalVariableCase
+    value: lower_case
+  - key: readability-identifier-naming.MacroDefinitionCase
+    value: 'UPPER_CASE'
+  - key: readability-identifier-naming.MemberCase
+    value: lower_case
+  - key: readability-identifier-naming.MethodCase
+    value: lower_case
+  - key: readability-identifier-naming.NamespaceCase
+    value: lower_case
+  - key: readability-identifier-naming.ParameterCase
+    value: lower_case
+  - key: readability-identifier-naming.ParameterPackCase
+    value: lower_case
+  - key: readability-identifier-naming.PrivateMemberCase
+    value: lower_case
+  - key: readability-identifier-naming.PrivateMemberPrefix
+    value: 'm_'
+  - key: readability-identifier-naming.PrivateMethodCase
+    value: lower_case
+  - key: readability-identifier-naming.ProtectedMemberCase
+    value: lower_case
+  - key: readability-identifier-naming.ProtectedMemberPrefix
+    value: 'm_'
+  - key: readability-identifier-naming.ProtectedMethodCase
+    value: lower_case
+  - key: readability-identifier-naming.PublicMemberCase
+    value: lower_case
+  - key: readability-identifier-naming.PublicMethodCase
+    value: lower_case
+  - key: readability-identifier-naming.StaticVariableCase
+    value: lower_case
+  - key: readability-identifier-naming.StructCase
+    value: CamelCase
+  - key: readability-identifier-naming.TemplateParameterCase
+    value: CamelCase
+  - key: readability-identifier-naming.TemplateTemplateParameterCase
+    value: CamelCase
+  - key: readability-identifier-naming.TypeAliasCase
+    value: CamelCase
+  - key: readability-identifier-naming.TypeTemplateParameterCase
+    value: CamelCase
+  - key: readability-identifier-naming.TypedefCase
+    value: CamelCase
+  - key: readability-identifier-naming.UnionCase
+    value: UPPER_CASE
+  - key: readability-identifier-naming.UnionPrefix
+    value: 'dontuseunion'
+  - key: readability-identifier-naming.ValueTemplateParameterCase
+    value: lower_case
+  - key: readability-identifier-naming.VariableCase
+    value: lower_case
+  - key: readability-identifier-naming.VirtualMethodCase
+    value: lower_case
+  - key: readability-implicit-bool-cast.AllowConditionalIntegerCasts
+    value: '0'
+  - key: readability-implicit-bool-cast.AllowConditionalPointerCasts
+    value: '0'
+  - key: readability-simplify-boolean-expr.ChainedConditionalAssignment
+    value: '0'
+  - key: readability-simplify-boolean-expr.ChainedConditionalReturn
+    value: '0'
+  - key: readability-implicit-bool-conversion.AllowPointerConditions
+    value: 'true'
+  - key: readability-implicit-bool-conversion.AllowIntegerConditions
+    value: 'false'
+  - key: cppcoreguidelines-rvalue-reference-param-not-moved.IgnoreUnnamedParams
+    value: 'true'
+  - key: cppcoreguidelines-rvalue-reference-param-not-moved.AllowPartialMove
+    value: 'true'
+  # clang-format never leaves a trailing comma on a single line, and clang-tidy 23
+  # mistakes the comma after an empty {} argument for one
+  - key: readability-trailing-comma.SingleLineCommaPolicy
+    value: Ignore
+
