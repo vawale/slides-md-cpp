@@ -1,10 +1,43 @@
 # slides-md-cpp
 
-Turns Markdown into HTML slides: a hand-written C++23 markdown parser, compiled to
-WebAssembly, renders a `.md` deck as slides in the browser.
+Write slides in Markdown, present them in the browser. A hand-written C++23 CommonMark
+parser (with GFM tables) turns a `.md` deck into HTML slides. The same C++ core powers two
+ways of using it.
 
 Inspired by [reveal.js](https://revealjs.com) and its markdown plugin; not affiliated with
 or endorsed by the reveal.js project.
+
+## Two ways to use it
+
+| | Command-line tool (`slides-md`) | Web viewer (WebAssembly) |
+|---|---|---|
+| **What it does** | Converts `talk.md` into one HTML file, ahead of time | Loads `talk.md` in the browser and renders it there with the C++ core compiled to WASM |
+| **Output** | A single self-contained `talk.html` | `index.html` + `slides_md.{js,wasm}` + your `.md` |
+| **Needs a server?** | No, open the file directly (`file://`) | Yes, any static server (`python3 -m http.server`) |
+| **Editing** | Re-run `slides-md` after changing the deck | Edit the `.md` and refresh the browser, no rebuild |
+| **Best for** | Sharing, emailing, archiving, presenting anywhere | Writing a deck, hosting decks on a website |
+
+Both use the same theme and `presenter.js` (navigation, scaling, highlighting), so a deck
+looks and behaves the same either way.
+
+### Status
+
+Working today:
+
+- Markdown: headings, paragraphs, emphasis, code spans, fenced code blocks, links, images,
+  autolinks, lists (nested, tight/loose), blockquotes, GFM tables. Slides are separated by `---`.
+- Syntax highlighting with highlight.js, keyboard navigation, `#/n` slide URLs, scale-to-fit.
+- CLI: theme and scripts compiled into the binary; `--embed-images` inlines local images.
+
+Planned:
+
+- **Fully offline CLI output**: highlight.js is still loaded from a CDN. Without a network
+  everything works, but code blocks are not colored.
+- **Live editing** in the web viewer: reload on save and an in-browser editor. Today the
+  viewer re-renders the deck on each page load.
+- **Point clouds and other GPU content** (WebGL/WebGPU) through a widget hook that already
+  exists in `presenter.js`. Because it is shared, widgets will work in both modes.
+- Speaker notes, vertical slides, fragments.
 
 ## Command-line tool
 
@@ -49,7 +82,7 @@ ctest --preset native-release
 `native-release` uses clang (more warnings, incl. Safe Buffers); `native-release-gcc` is the same with GCC.
 Both need sanitizer runtimes (`libasan`, `libubsan` for GCC).
 
-## WebAssembly build
+## Web viewer (WebAssembly build)
 
 Requires [emsdk](https://emscripten.org/docs/getting_started/downloads.html) with `EMSDK` set
 (`source /path/to/emsdk/emsdk_env.sh`).
