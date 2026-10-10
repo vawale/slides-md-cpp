@@ -13,8 +13,8 @@
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
         "CMAKE_CXX_FLAGS": "-g",
-        "REVEALCPP_WARNINGS_AS_ERRORS": "ON",
-        "REVEALCPP_ENABLE_ASAN": "ON"
+        "SLIDES_MD_WARNINGS_AS_ERRORS": "ON",
+        "SLIDES_MD_ENABLE_ASAN": "ON"
       }
     },
     {
@@ -43,8 +43,8 @@
       "toolchainFile": "$env{EMSDK}/upstream/emscripten/cmake/Modules/Platform/Emscripten.cmake",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
-        "REVEALCPP_WARNINGS_AS_ERRORS": "OFF",
-        "REVEALCPP_ENABLE_ASAN": "OFF"
+        "SLIDES_MD_WARNINGS_AS_ERRORS": "OFF",
+        "SLIDES_MD_ENABLE_ASAN": "OFF"
       }
     }
   ],

@@ -8,7 +8,7 @@
 // Markdown abstract syntax tree. Nodes are plain aggregates held in
 // std::variant; recursion goes through std::vector, which permits
 // incomplete element types.
-namespace revealcpp
+namespace slides_md
 {
 
     // ---- Inline nodes ----
@@ -65,4 +65,4 @@ namespace revealcpp
         std::vector<Block> blocks;
     };
 
-} // namespace revealcpp
+} // namespace slides_md

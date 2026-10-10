@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-namespace revealcpp
+namespace slides_md
 {
     namespace
     {
@@ -110,4 +110,4 @@ namespace revealcpp
         return BlockParser{}.parse(markdown);
     }
 
-} // namespace revealcpp
+} // namespace slides_md

@@ -9,7 +9,7 @@
 #include <optional>
 #include <utility>
 
-namespace revealcpp
+namespace slides_md
 {
     namespace
     {
@@ -362,4 +362,4 @@ namespace revealcpp
         return InlineParser{ text }.parse();
     }
 
-} // namespace revealcpp
+} // namespace slides_md

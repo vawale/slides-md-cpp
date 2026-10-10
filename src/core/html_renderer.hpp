@@ -6,7 +6,7 @@
 #include <string_view>
 #include <vector>
 
-namespace revealcpp
+namespace slides_md
 {
 
     // Escapes &, <, >, " and ' for safe inclusion in HTML text and attributes.
@@ -21,4 +21,4 @@ namespace revealcpp
     // Splits a deck into slides and renders each one.
     [[nodiscard]] std::vector<std::string> render_deck(std::string_view deck_markdown);
 
-} // namespace revealcpp
+} // namespace slides_md

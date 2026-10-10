@@ -1,4 +1,4 @@
-# reveal-cpp
+# slides-md-cpp
 
 Markdown slides rendered by **C++23** compiled to *WebAssembly*.
 

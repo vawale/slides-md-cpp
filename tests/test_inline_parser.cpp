@@ -11,7 +11,7 @@ namespace
     // Renders a single paragraph and strips the <p> wrapper.
     std::string inline_html(std::string_view markdown)
     {
-        const auto html = revealcpp::render_slide(markdown);
+        const auto html = slides_md::render_slide(markdown);
         REQUIRE(html.starts_with("<p>"));
         REQUIRE(html.ends_with("</p>\n"));
         return html.substr(3, html.size() - 3 - 5);

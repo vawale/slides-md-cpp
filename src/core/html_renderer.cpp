@@ -7,7 +7,7 @@
 #include <format>
 #include <ranges>
 
-namespace revealcpp
+namespace slides_md
 {
     namespace
     {
@@ -103,4 +103,4 @@ namespace revealcpp
         return split_slides(deck_markdown) | std::views::transform(render_slide) | std::ranges::to<std::vector>();
     }
 
-} // namespace revealcpp
+} // namespace slides_md

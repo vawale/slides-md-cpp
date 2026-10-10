@@ -3,7 +3,7 @@
 #include <string_view>
 #include <vector>
 
-namespace revealcpp
+namespace slides_md
 {
 
     inline constexpr std::string_view whitespace = " \t\r";
@@ -61,4 +61,4 @@ namespace revealcpp
         using Callables::operator()...;
     };
 
-} // namespace revealcpp
+} // namespace slides_md

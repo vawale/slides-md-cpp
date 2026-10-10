@@ -4,12 +4,12 @@
 
 TEST_CASE("escape_html escapes special characters")
 {
-    CHECK(revealcpp::escape_html(R"(<a href="x">&'</a>)") == "&lt;a href=&quot;x&quot;&gt;&amp;&#39;&lt;/a&gt;");
+    CHECK(slides_md::escape_html(R"(<a href="x">&'</a>)") == "&lt;a href=&quot;x&quot;&gt;&amp;&#39;&lt;/a&gt;");
 }
 
 TEST_CASE("render_deck renders one fragment per slide")
 {
-    const auto html = revealcpp::render_deck("# a < b\n---\nc");
+    const auto html = slides_md::render_deck("# a < b\n---\nc");
     REQUIRE(html.size() == 2);
     CHECK(html[0] == "<h1>a &lt; b</h1>\n");
     CHECK(html[1] == "<p>c</p>\n");

@@ -1,20 +1,20 @@
-# Compiler options shared by all reveal-cpp targets.
+# Compiler options shared by all slides-md-cpp targets.
 # Third-party targets must NOT use this; it is applied per target via
-# revealcpp_set_compiler_options(<target>).
+# slides_md_set_compiler_options(<target>).
 
-option(REVEALCPP_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" OFF)
-option(REVEALCPP_ENABLE_ASAN "Enable AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
+option(SLIDES_MD_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" OFF)
+option(SLIDES_MD_ENABLE_ASAN "Enable AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
 
-function(revealcpp_set_compiler_options target)
+function(slides_md_set_compiler_options target)
     target_compile_features(${target} PUBLIC cxx_std_23)
     set_target_properties(${target} PROPERTIES CXX_EXTENSIONS OFF)
 
     if(MSVC)
         target_compile_options(${target} PRIVATE /W4 /permissive-)
-        if(REVEALCPP_WARNINGS_AS_ERRORS)
+        if(SLIDES_MD_WARNINGS_AS_ERRORS)
             target_compile_options(${target} PRIVATE /WX)
         endif()
-        if(REVEALCPP_ENABLE_ASAN)
+        if(SLIDES_MD_ENABLE_ASAN)
             target_compile_options(${target} PRIVATE /fsanitize=address)
         endif()
         return()
@@ -45,11 +45,11 @@ function(revealcpp_set_compiler_options target)
         )
     endif()
 
-    if(REVEALCPP_WARNINGS_AS_ERRORS)
+    if(SLIDES_MD_WARNINGS_AS_ERRORS)
         target_compile_options(${target} PRIVATE -Werror)
     endif()
 
-    if(REVEALCPP_ENABLE_ASAN)
+    if(SLIDES_MD_ENABLE_ASAN)
         set(_sanitizers -fsanitize=address,undefined -fno-omit-frame-pointer)
         target_compile_options(${target} PRIVATE ${_sanitizers})
         target_link_options(${target} PUBLIC ${_sanitizers})

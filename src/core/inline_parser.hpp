@@ -4,7 +4,7 @@
 
 #include <string_view>
 
-namespace revealcpp
+namespace slides_md
 {
 
     // Parses the inline content of a paragraph or heading (CommonMark subset):
@@ -12,4 +12,4 @@ namespace revealcpp
     // line breaks. Lines are separated by '\n'.
     [[nodiscard]] Inlines parse_inlines(std::string_view text);
 
-} // namespace revealcpp
+} // namespace slides_md

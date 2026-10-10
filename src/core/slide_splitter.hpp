@@ -3,7 +3,7 @@
 #include <string_view>
 #include <vector>
 
-namespace revealcpp
+namespace slides_md
 {
 
     // Splits a markdown deck into per-slide markdown sources.
@@ -12,4 +12,4 @@ namespace revealcpp
     // Returned views point into `deck`, which must outlive them.
     [[nodiscard]] std::vector<std::string_view> split_slides(std::string_view deck);
 
-} // namespace revealcpp
+} // namespace slides_md

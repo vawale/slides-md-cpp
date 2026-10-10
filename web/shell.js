@@ -1,6 +1,6 @@
 // Thin presentation shell: C++/WASM produces slide HTML, this file handles
 // loading, navigation, scaling and post-processing (highlighting, widgets).
-import createRevealCpp from './revealcpp.js';
+import createSlidesMd from './slides_md.js';
 
 const SLIDE_WIDTH = 1280;
 const SLIDE_HEIGHT = 720;
@@ -71,7 +71,7 @@ async function main() {
   const deckUrl = params.get('deck') ?? 'demo.md';
 
   const [module, markdown] = await Promise.all([
-    createRevealCpp(),
+    createSlidesMd(),
     fetch(deckUrl).then((r) => {
       if (!r.ok) throw new Error(`failed to load ${deckUrl}: ${r.status}`);
       return r.text();

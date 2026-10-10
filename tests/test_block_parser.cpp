@@ -5,7 +5,7 @@
 
 #include <variant>
 
-using revealcpp::render_slide;
+using slides_md::render_slide;
 
 TEST_CASE("ATX headings of all levels")
 {
@@ -37,10 +37,10 @@ TEST_CASE("heading interrupts a paragraph")
 
 TEST_CASE("parse_document builds the AST")
 {
-    const auto document = revealcpp::parse_document("## Hi\n\nthere");
+    const auto document = slides_md::parse_document("## Hi\n\nthere");
     REQUIRE(document.blocks.size() == 2);
-    const auto *heading = std::get_if<revealcpp::Heading>(&document.blocks.front());
+    const auto *heading = std::get_if<slides_md::Heading>(&document.blocks.front());
     REQUIRE(heading != nullptr);
     CHECK(heading->level == 2);
-    CHECK(std::holds_alternative<revealcpp::Paragraph>(document.blocks.back()));
+    CHECK(std::holds_alternative<slides_md::Paragraph>(document.blocks.back()));
 }

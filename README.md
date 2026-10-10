@@ -1,7 +1,10 @@
-# reveal-cpp
+# slides-md-cpp
 
-A reveal.js-style presentation framework: a hand-written C++23 markdown parser,
-compiled to WebAssembly, turns a `.md` deck into HTML slides in the browser.
+Turns Markdown into HTML slides: a hand-written C++23 markdown parser, compiled to
+WebAssembly, renders a `.md` deck as slides in the browser.
+
+Inspired by [reveal.js](https://revealjs.com) and its markdown plugin; not affiliated with
+or endorsed by the reveal.js project.
 
 ## Layout
 

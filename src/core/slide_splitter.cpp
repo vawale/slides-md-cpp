@@ -2,7 +2,7 @@
 
 #include "core/text.hpp"
 
-namespace revealcpp
+namespace slides_md
 {
     namespace
     {
@@ -49,4 +49,4 @@ namespace revealcpp
         return slides;
     }
 
-} // namespace revealcpp
+} // namespace slides_md

@@ -2,7 +2,7 @@
 
 #include <doctest/doctest.h>
 
-using revealcpp::split_slides;
+using slides_md::split_slides;
 
 TEST_CASE("single slide without separator")
 {
