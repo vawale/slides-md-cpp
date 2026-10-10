@@ -3,10 +3,12 @@
 #include "core/fence.hpp"
 #include "core/inline_parser.hpp"
 #include "core/line_cursor.hpp"
+#include "core/table.hpp"
 #include "core/text.hpp"
 
 #include <memory>
 #include <optional>
+#include <ranges>
 #include <string>
 #include <utility>
 #include <vector>
@@ -172,6 +174,7 @@ namespace slides_md
             paragraph,
             heading,
             code_block,
+            table,
         };
 
         constexpr bool is_container(NodeKind kind)
@@ -200,6 +203,8 @@ namespace slides_md
             std::optional<Heading> heading;
             Fence fence{};
             CodeBlock code;
+            std::vector<Alignment> alignments;          // table
+            std::vector<std::vector<std::string>> rows; // table: header row first
         };
 
         Node *last_open_child(Node &node)
@@ -342,16 +347,50 @@ namespace slides_md
                     node.heading = std::move(*heading);
                     node.open = false;
                 }
+                else if(auto *table = last_open_child(*parent); table != nullptr && table->kind == NodeKind::table)
+                {
+                    table->rows.push_back(split_table_row(rest));
+                }
                 else if(
                     auto *paragraph = last_open_child(*parent);
                     paragraph != nullptr && paragraph->kind == NodeKind::paragraph)
                 {
-                    paragraph->lines.emplace_back(trim_start(rest));
+                    if(!try_start_table(*parent, rest))
+                    {
+                        paragraph->lines.emplace_back(trim_start(rest));
+                    }
                 }
                 else
                 {
                     add_child(*parent, NodeKind::paragraph).lines.emplace_back(trim_start(rest));
                 }
+            }
+
+            // A delimiter row turns the paragraph's last line into a table header,
+            // if both have the same number of cells. Earlier lines stay a paragraph.
+            static bool try_start_table(Node &parent, std::string_view line)
+            {
+                auto alignments = parse_delimiter_row(line);
+                auto &paragraph = *parent.children.back();
+                if(!alignments)
+                {
+                    return false;
+                }
+                auto header = split_table_row(paragraph.lines.back());
+                if(header.size() != alignments->size())
+                {
+                    return false;
+                }
+
+                paragraph.lines.pop_back();
+                if(paragraph.lines.empty())
+                {
+                    parent.children.pop_back();
+                }
+                auto &table = add_child(parent, NodeKind::table);
+                table.alignments = std::move(*alignments);
+                table.rows.push_back(std::move(header));
+                return true;
             }
 
             // Does `line` continue the open container `node`? Consumes its prefix if so.
@@ -486,6 +525,7 @@ namespace slides_md
                     case NodeKind::paragraph: return Paragraph{ parse_inlines(trim_end(join_lines(node.lines))) };
                     case NodeKind::heading: return *node.heading;
                     case NodeKind::code_block: return node.code;
+                    case NodeKind::table: return to_table(node);
                     case NodeKind::block_quote: return BlockQuote{ to_blocks(node) };
                     case NodeKind::list:
                     {
@@ -505,6 +545,27 @@ namespace slides_md
                     case NodeKind::list_item: break;
                 }
                 return Paragraph{}; // unreachable: documents and items are not blocks
+            }
+
+            static Table to_table(const Node &node)
+            {
+                const auto columns = node.alignments.size();
+                // Missing cells are empty; extra cells are ignored.
+                const auto to_cells = [columns](const std::vector<std::string> &row) {
+                    std::vector<Inlines> cells(columns);
+                    for(std::size_t i = 0; i < columns && i < row.size(); ++i)
+                    {
+                        cells.at(i) = parse_inlines(row.at(i));
+                    }
+                    return cells;
+                };
+
+                Table table{ .alignments = node.alignments, .header = to_cells(node.rows.front()), .rows = {} };
+                for(const auto &row : node.rows | std::views::drop(1))
+                {
+                    table.rows.push_back(to_cells(row));
+                }
+                return table;
             }
 
             static std::string join_lines(const std::vector<std::string> &lines)

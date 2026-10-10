@@ -50,11 +50,14 @@ int main() {
 
 ## Table
 
-| Feature   | Status  |
-|-----------|:-------:|
-| Splitting | done    |
-| Headings  | next    |
-| Tables    | planned |
+| Feature              | Status  |
+|----------------------|:-------:|
+| Headings, emphasis   | done    |
+| Code highlighting    | done    |
+| Links and images     | done    |
+| Lists and quotes     | done    |
+| Tables               | done    |
+| Point clouds         | planned |
 
 ---
 

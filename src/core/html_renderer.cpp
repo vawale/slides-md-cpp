@@ -115,6 +115,31 @@ namespace slides_md
             out += "</li>\n";
         }
 
+        std::string_view align_attribute(Alignment alignment)
+        {
+            switch(alignment)
+            {
+                case Alignment::left: return R"( align="left")";
+                case Alignment::center: return R"( align="center")";
+                case Alignment::right: return R"( align="right")";
+                case Alignment::none: break;
+            }
+            return {};
+        }
+
+        void
+        render_table_row(const Table &table, const std::vector<Inlines> &cells, std::string_view tag, std::string &out)
+        {
+            out += "<tr>\n";
+            for(std::size_t i = 0; i < cells.size(); ++i)
+            {
+                out += std::format("<{}{}>", tag, align_attribute(table.alignments.at(i)));
+                render_inlines(cells.at(i), out);
+                out += std::format("</{}>\n", tag);
+            }
+            out += "</tr>\n";
+        }
+
         void render_block(const Block &block, std::string &out)
         {
             std::visit(
@@ -141,6 +166,21 @@ namespace slides_md
                         }
                         out += escape_html(code.code);
                         out += "</code></pre>\n";
+                    },
+                    [&](const Table &table) {
+                        out += "<table>\n<thead>\n";
+                        render_table_row(table, table.header, "th", out);
+                        out += "</thead>\n";
+                        if(!table.rows.empty())
+                        {
+                            out += "<tbody>\n";
+                            for(const auto &row : table.rows)
+                            {
+                                render_table_row(table, row, "td", out);
+                            }
+                            out += "</tbody>\n";
+                        }
+                        out += "</table>\n";
                     },
                     [&](const BlockQuote &quote) {
                         out += "<blockquote>\n";

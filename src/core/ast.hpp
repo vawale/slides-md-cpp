@@ -81,10 +81,26 @@ namespace slides_md
         std::string code;     // raw content, each line terminated by '\n'
     };
 
+    enum class Alignment
+    {
+        none,
+        left,
+        center,
+        right,
+    };
+
+    // GFM table. Every row has exactly one cell per column.
+    struct Table
+    {
+        std::vector<Alignment> alignments;
+        std::vector<Inlines> header;
+        std::vector<std::vector<Inlines>> rows;
+    };
+
     struct BlockQuote;
     struct List;
 
-    using Block = std::variant<Heading, Paragraph, CodeBlock, BlockQuote, List>;
+    using Block = std::variant<Heading, Paragraph, CodeBlock, Table, BlockQuote, List>;
     using Blocks = std::vector<Block>;
 
     struct BlockQuote

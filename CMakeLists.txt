@@ -12,6 +12,7 @@ set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 add_library(slides_md_core
     src/core/fence.cpp
     src/core/slide_splitter.cpp
+    src/core/table.cpp
     src/core/block_parser.cpp
     src/core/inline_parser.cpp
     src/core/html_renderer.cpp
