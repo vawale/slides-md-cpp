@@ -57,7 +57,14 @@ int main() {
 | Links and images     | done    |
 | Lists and quotes     | done    |
 | Tables               | done    |
-| Point clouds         | planned |
+| Point clouds         | done    |
+
+---
+
+## Point clouds
+
+```pointcloud src="scan.ply" up=-y point-size=3 height=500
+```
 
 ---
 

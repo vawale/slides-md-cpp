@@ -1,6 +1,6 @@
 #include "cli/base64.hpp"
 #include "cli/cli_options.hpp"
-#include "cli/embed_images.hpp"
+#include "cli/embed_assets.hpp"
 #include "cli/presentation.hpp"
 #include "core/block_parser.hpp"
 #include "core/html_renderer.hpp"
@@ -82,7 +82,7 @@ TEST_CASE("presentation page wraps slides and inlines assets")
     CHECK_FALSE(html.contains("src=\"presenter.js\"")); // nothing loaded from disk
 }
 
-TEST_CASE("embed_images inlines local files and leaves remote URLs")
+TEST_CASE("embed_assets inlines local images and leaves remote URLs")
 {
     const auto directory = std::filesystem::temp_directory_path() / "slides_md_test_images";
     std::filesystem::create_directories(directory / "img");
@@ -92,7 +92,7 @@ TEST_CASE("embed_images inlines local files and leaves remote URLs")
         "![a](img/dot.svg) ![b](https://example.com/x.png) ![c](missing.png) ![d](notes.txt)\n\n"
         "- **![e](img/dot.svg)**");
     std::vector<std::string> warnings;
-    slides_md::cli::embed_images(document, directory, warnings);
+    slides_md::cli::embed_assets(document, directory, { .images = true }, warnings);
     const auto html = slides_md::render_html(document);
 
     CHECK(html.contains("<img src=\"data:image/svg+xml;base64,PHN2Zy8+\" alt=\"a\">"));
@@ -102,6 +102,31 @@ TEST_CASE("embed_images inlines local files and leaves remote URLs")
     REQUIRE(warnings.size() == 2);
     CHECK(warnings[0].ends_with("missing.png: cannot read image, not embedded"));
     CHECK(warnings[1].ends_with("notes.txt: unknown image type, not embedded"));
+
+    std::filesystem::remove_all(directory);
+}
+
+TEST_CASE("embed_assets always packs point clouds")
+{
+    const auto directory = std::filesystem::temp_directory_path() / "slides_md_test_clouds";
+    std::filesystem::create_directories(directory);
+    std::ofstream{ directory / "tri.ply", std::ios::binary } << "ply\nformat ascii 1.0\nelement vertex 3\n"
+                                                                "property float x\nproperty float y\nproperty float z\n"
+                                                                "end_header\n0 0 0\n1 0 0\n0 1 0\n";
+
+    auto document = slides_md::parse_document(
+        "```pointcloud src=\"tri.ply\" max-points=2\n```\n\n"
+        "```pointcloud src=\"gone.ply\"\n```\n\n![img](x.png)");
+    std::vector<std::string> warnings;
+    slides_md::cli::embed_assets(document, directory, { .images = false }, warnings);
+    const auto html = slides_md::render_html(document);
+
+    // "SMPC" header + 2 points (max-points=2) => 40 + 12 bytes => base64 starts with "U01QQw".
+    CHECK(html.contains("data-src=\"data:application/vnd.slides-md.pointcloud;base64,U01QQw"));
+    CHECK(html.contains("data-src=\"gone.ply\""));
+    CHECK(html.contains("<img src=\"x.png\"")); // images only with { .images = true }
+    REQUIRE(warnings.size() == 1);
+    CHECK(warnings[0].ends_with("gone.ply: cannot read point cloud, not embedded"));
 
     std::filesystem::remove_all(directory);
 }

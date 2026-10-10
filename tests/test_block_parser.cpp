@@ -92,11 +92,23 @@ TEST_CASE("fenced code interrupts a paragraph")
 
 TEST_CASE("code block keeps the full info string")
 {
-    const auto document = slides_md::parse_document("```pointcloud src=\"scan.ply\"\n```");
+    const auto document = slides_md::parse_document("```cpp title=\"main.cpp\"\n```");
     REQUIRE(document.blocks.size() == 1);
     const auto *code = std::get_if<slides_md::CodeBlock>(&document.blocks.front());
     REQUIRE(code != nullptr);
-    CHECK(code->language == "pointcloud");
-    CHECK(code->info == "pointcloud src=\"scan.ply\"");
+    CHECK(code->language == "cpp");
+    CHECK(code->info == "cpp title=\"main.cpp\"");
     CHECK(code->code.empty());
+}
+
+TEST_CASE("pointcloud fences become widgets")
+{
+    CHECK(
+        render_slide("```pointcloud src=\"scan.ply\" point-size=2 Bad_Key=x\n```")
+        == "<div class=\"widget\" data-kind=\"pointcloud\" data-src=\"scan.ply\" data-point-size=\"2\"></div>\n");
+    CHECK(
+        render_slide("```pointcloud src='a\"b.ply'\n```")
+        == "<div class=\"widget\" data-kind=\"pointcloud\" data-src=\"a&quot;b.ply\"></div>\n");
+    // Other languages stay code blocks.
+    CHECK(render_slide("```python src=x\n```") == "<pre><code class=\"language-python\"></code></pre>\n");
 }

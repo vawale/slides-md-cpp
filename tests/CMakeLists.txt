@@ -18,6 +18,7 @@ add_executable(slides_md_tests
     test_containers.cpp
     test_tables.cpp
     test_cli.cpp
+    test_point_cloud.cpp
 )
 target_link_libraries(slides_md_tests PRIVATE slides_md_cli_lib doctest::doctest)
 slides_md_set_compiler_options(slides_md_tests)

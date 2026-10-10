@@ -1,5 +1,7 @@
 #include "cli/assets.hpp"
 
+#include "web_assets_hash.hpp"
+
 #include <string>
 
 namespace slides_md::cli
@@ -47,6 +49,13 @@ namespace slides_md::cli
     std::string presenter_js()
     {
         return to_string(presenter_js_data);
+    }
+
+    std::string_view web_assets_hash()
+    {
+        // Using the hash in code (not just defining it) keeps it in the
+        // preprocessed source, which is what ccache's fallback mode hashes.
+        return SLIDES_MD_WEB_ASSETS_HASH;
     }
 
 } // namespace slides_md::cli

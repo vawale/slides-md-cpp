@@ -10,11 +10,13 @@ set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
 # Core library: pure C++, no Emscripten dependency.
 add_library(slides_md_core
+    src/core/attributes.cpp
     src/core/fence.cpp
     src/core/slide_splitter.cpp
     src/core/table.cpp
     src/core/block_parser.cpp
     src/core/inline_parser.cpp
+    src/core/point_cloud.cpp
     src/core/html_renderer.cpp
 )
 target_include_directories(slides_md_core PUBLIC src)
@@ -62,15 +64,32 @@ else()
         src/cli/assets.cpp
         src/cli/base64.cpp
         src/cli/cli_options.cpp
-        src/cli/embed_images.cpp
+        src/cli/embed_assets.cpp
         src/cli/presentation.cpp
     )
     target_link_libraries(slides_md_cli_lib PUBLIC slides_md_core)
     slides_md_set_compiler_options(slides_md_cli_lib)
     target_compile_features(slides_md_cli_lib PUBLIC cxx_std_26)
-    set_source_files_properties(src/cli/assets.cpp PROPERTIES
-        OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/web/theme.css;${CMAKE_CURRENT_SOURCE_DIR}/web/presenter.js"
+    set(embedded_web_assets
+        "${CMAKE_CURRENT_SOURCE_DIR}/web/theme.css"
+        "${CMAKE_CURRENT_SOURCE_DIR}/web/presenter.js"
     )
+    set_source_files_properties(src/cli/assets.cpp PROPERTIES OBJECT_DEPENDS "${embedded_web_assets}")
+
+    # Content hash of the embedded files, compiled into assets.cpp so that
+    # ccache and similar caches notice when they change.
+    set(web_assets_hash_header "${CMAKE_BINARY_DIR}/generated/web_assets_hash.hpp")
+    list(JOIN embedded_web_assets "|" embedded_web_assets_arg)
+    add_custom_command(
+        OUTPUT "${web_assets_hash_header}"
+        COMMAND ${CMAKE_COMMAND} "-DOUTPUT=${web_assets_hash_header}" "-DINPUTS=${embedded_web_assets_arg}"
+                -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/WebAssetsHash.cmake"
+        DEPENDS ${embedded_web_assets} "${CMAKE_CURRENT_SOURCE_DIR}/cmake/WebAssetsHash.cmake"
+        COMMENT "Hashing embedded web assets"
+        VERBATIM
+    )
+    target_sources(slides_md_cli_lib PRIVATE "${web_assets_hash_header}")
+    target_include_directories(slides_md_cli_lib PRIVATE "${CMAKE_BINARY_DIR}/generated")
 
     add_executable(slides-md src/cli/main.cpp)
     target_link_libraries(slides-md PRIVATE slides_md_cli_lib)

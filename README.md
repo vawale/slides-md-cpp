@@ -28,6 +28,7 @@ Working today:
   autolinks, lists (nested, tight/loose), blockquotes, GFM tables. Slides are separated by `---`.
 - Syntax highlighting with highlight.js, keyboard navigation, `#/n` slide URLs, scale-to-fit.
 - CLI: theme and scripts compiled into the binary; `--embed-images` inlines local images.
+- Point clouds from PLY files, rendered with three.js (see below).
 
 Planned:
 
@@ -35,9 +36,31 @@ Planned:
   everything works, but code blocks are not colored.
 - **Live editing** in the web viewer: reload on save and an in-browser editor. Today the
   viewer re-renders the deck on each page load.
-- **Point clouds and other GPU content** (WebGL/WebGPU) through a widget hook that already
-  exists in `presenter.js`. Because it is shared, widgets will work in both modes.
+- **C++ point cloud renderer** compiled to WASM (WebGL2, later WebGPU), replacing three.js
+  behind the same packed data format.
 - Speaker notes, vertical slides, fragments.
+
+## Point clouds
+
+````md
+```pointcloud src="scan.ply" up=-y point-size=2
+```
+````
+
+| Attribute | Meaning |
+|---|---|
+| `src` | PLY file (ASCII or binary, `x y z` plus optional `red green blue`), relative to the deck |
+| `max-points` | Point budget after voxel downsampling (default 300000) |
+| `point-size` | Point size in pixels (default 2) |
+| `up=-y` | Camera-frame data (y down, z forward, e.g. Zivid), viewed from the sensor |
+| `height` | Widget height in pixels (default 460) |
+| `background` | Background color, e.g. `#000` |
+| `auto-rotate` | Slowly orbit the cloud |
+
+Drag to orbit, scroll to zoom, right-drag to pan. The C++ core parses, downsamples and packs
+the PLY into a compact format (16-bit positions, 8-bit colors). The CLI does this once and
+embeds the result in the HTML; the web viewer does it in the browser with WASM. three.js is
+loaded from a CDN, only when a point cloud slide is shown.
 
 ## Command-line tool
 

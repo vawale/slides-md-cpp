@@ -6,15 +6,24 @@
   const SLIDE_WIDTH = 1280;
   const SLIDE_HEIGHT = 720;
 
-  // Registry for interactive slide elements (e.g. point clouds), keyed by
-  // data-kind. Each entry: { mount(canvas), unmount(canvas) }.
+  // Registry for interactive slide elements, keyed by data-kind. Each entry:
+  // { mount(element), unmount(element) }, called when its slide is shown/left.
   const widgets = {};
+
+  // Optional converter from a raw PLY file to the packed point cloud format,
+  // installed by the WASM viewer (shell.js). CLI output embeds packed data, so
+  // it does not need one.
+  //   (bytes: Uint8Array, maxPoints?: number) => ArrayBuffer
+  const api = { widgets, resolveUrls, present, pointCloudLoader: null };
 
   // Resolves relative image/link URLs against `baseUrl`, so a deck can live
   // in a subdirectory next to its images. Links open in a new tab.
   function resolveUrls(root, baseUrl) {
     for (const img of root.querySelectorAll('img[src]')) {
       img.setAttribute('src', new URL(img.getAttribute('src'), baseUrl).href);
+    }
+    for (const el of root.querySelectorAll('[data-src]')) {
+      el.dataset.src = new URL(el.dataset.src, baseUrl).href;
     }
     for (const a of root.querySelectorAll('a[href]')) {
       const href = a.getAttribute('href');
@@ -83,5 +92,161 @@
     show(indexFromHash());
   }
 
-  globalThis.slidesMd = { widgets, resolveUrls, present };
+  // ---- Point clouds (three.js) ----------------------------------------------
+
+  // three.js is loaded on first use, through the page's import map, so decks
+  // without point clouds never download it.
+  let threePromise = null;
+  function loadThree() {
+    threePromise ??= Promise.all([import('three'), import('three/addons/controls/OrbitControls.js')]).then(
+      ([THREE, controls]) => ({ THREE, OrbitControls: controls.OrbitControls }));
+    return threePromise;
+  }
+
+  // Decodes the packed format written by slides_md::pack() (point_cloud.hpp).
+  // Returns null if the buffer is not packed (e.g. a raw PLY file).
+  function decodePackedCloud(buffer) {
+    const HEADER_SIZE = 40;
+    if (buffer.byteLength < HEADER_SIZE) return null;
+    const view = new DataView(buffer);
+    const magic = String.fromCharCode(...new Uint8Array(buffer, 0, 4));
+    if (magic !== 'SMPC') return null;
+    if (view.getUint32(4, true) !== 1) throw new Error('unsupported point cloud version');
+    const count = view.getUint32(8, true);
+    const hasColors = (view.getUint32(12, true) & 1) !== 0;
+    const min = [0, 1, 2].map((i) => view.getFloat32(16 + 4 * i, true));
+    const max = [0, 1, 2].map((i) => view.getFloat32(28 + 4 * i, true));
+    // Typed arrays use the platform byte order; every browser platform is little-endian.
+    const positions = new Uint16Array(buffer, HEADER_SIZE, count * 3);
+    const colors = hasColors ? new Uint8Array(buffer, HEADER_SIZE + count * 6, count * 3) : null;
+    return { count, min, max, positions, colors };
+  }
+
+  async function fetchPointCloud(el) {
+    const src = el.dataset.src;
+    if (!src) throw new Error('pointcloud needs a src attribute');
+    const response = await fetch(src);
+    if (!response.ok) throw new Error(`cannot load ${src}: ${response.status}`);
+    const buffer = await response.arrayBuffer();
+    const packed = decodePackedCloud(buffer);
+    if (packed) return packed;
+    if (!api.pointCloudLoader) throw new Error(`${src} was not embedded; rebuild the deck with slides-md`);
+    const maxPoints = Number.parseInt(el.dataset.maxPoints ?? '', 10);
+    return decodePackedCloud(api.pointCloudLoader(new Uint8Array(buffer), Number.isNaN(maxPoints) ? undefined : maxPoints));
+  }
+
+  // Builds a three.js scene for one widget; returns { dispose }.
+  function createPointCloudView({ THREE, OrbitControls }, el, cloud) {
+    const background = el.dataset.background;
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: !background });
+    renderer.setPixelRatio(devicePixelRatio);
+    // PLY colors are already sRGB bytes and nothing is lit, so pass them to the
+    // screen unchanged instead of treating them as linear and re-encoding.
+    renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+    el.append(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    if (background) scene.background = new THREE.Color(background);
+
+    // Positions are uint16 normalized to the bounding box: the GPU sees [0, 1],
+    // and the object's scale and position map that back to real coordinates.
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Uint16BufferAttribute(cloud.positions, 3, true));
+    if (cloud.colors) geometry.setAttribute('color', new THREE.Uint8BufferAttribute(cloud.colors, 3, true));
+    const material = new THREE.PointsMaterial({
+      size: Number.parseFloat(el.dataset.pointSize ?? '2'),
+      sizeAttenuation: false,
+      vertexColors: Boolean(cloud.colors),
+      color: cloud.colors ? 0xffffff : 0x42affa,
+    });
+    const points = new THREE.Points(geometry, material);
+    const size = cloud.max.map((value, i) => value - cloud.min[i]);
+    points.scale.set(...size.map((s) => s || 1));
+    points.position.set(...cloud.min);
+    points.frustumCulled = false; // the bounding sphere is computed in normalized space
+    scene.add(points);
+
+    // Frame the whole cloud. up=-y suits camera-frame data (e.g. Zivid: y down,
+    // z forward), viewed from the sensor's side.
+    const center = new THREE.Vector3(...cloud.min.map((value, i) => value + size[i] / 2));
+    const radius = Math.max(Math.hypot(...size) / 2, 1e-6);
+    const fov = 45;
+    const camera = new THREE.PerspectiveCamera(fov, 1, radius / 100, radius * 100);
+    const cameraFrame = el.dataset.up === '-y';
+    camera.up.set(0, cameraFrame ? -1 : 1, 0);
+    // Fit the box's x/y extent into the view at the widget's aspect ratio, from
+    // in front of its nearest z face, with a small margin.
+    const tanHalfFov = Math.tan(THREE.MathUtils.degToRad(fov / 2));
+    const aspect = el.clientWidth / Math.max(el.clientHeight, 1) || 1;
+    const fitDistance = Math.max(size[1] / 2 / tanHalfFov, size[0] / 2 / (tanHalfFov * aspect));
+    const distance = 1.1 * fitDistance + size[2] / 2;
+    camera.position.copy(center).add(new THREE.Vector3(0, 0, cameraFrame ? -distance : distance));
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.copy(center);
+    controls.enableDamping = true;
+    controls.autoRotate = 'autoRotate' in el.dataset;
+    controls.update();
+
+    const resize = () => {
+      const width = el.clientWidth;
+      const height = el.clientHeight;
+      if (width === 0 || height === 0) return;
+      renderer.setSize(width, height, false);
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+    };
+    const observer = new ResizeObserver(resize);
+    observer.observe(el);
+    resize();
+    renderer.setAnimationLoop(() => {
+      controls.update();
+      renderer.render(scene, camera);
+    });
+
+    return {
+      dispose() {
+        renderer.setAnimationLoop(null);
+        observer.disconnect();
+        controls.dispose();
+        geometry.dispose();
+        material.dispose();
+        renderer.dispose();
+        renderer.forceContextLoss(); // browsers allow only a few live WebGL contexts
+        renderer.domElement.remove();
+      },
+    };
+  }
+
+  const setStatus = (el, status, message = '') => {
+    el.dataset.status = status;
+    el.dataset.message = message;
+  };
+
+  widgets.pointcloud = {
+    async mount(el) {
+      const token = {};
+      el.mountToken = token;
+      if (el.dataset.height) el.style.height = `${Number.parseFloat(el.dataset.height)}px`;
+      setStatus(el, 'loading', 'Loading point cloud…');
+      try {
+        el.cloudPromise ??= fetchPointCloud(el); // cached across visits to the slide
+        const [three, cloud] = await Promise.all([loadThree(), el.cloudPromise]);
+        if (el.mountToken !== token) return; // the slide was left while loading
+        el.view = createPointCloudView(three, el, cloud);
+        setStatus(el, 'ready');
+      } catch (error) {
+        el.cloudPromise = null;
+        setStatus(el, 'error', error.message ?? String(error));
+        console.error(error);
+      }
+    },
+    unmount(el) {
+      el.mountToken = null;
+      el.view?.dispose();
+      el.view = null;
+    },
+  };
+
+  globalThis.slidesMd = api;
 })();

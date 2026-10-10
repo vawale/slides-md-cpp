@@ -1,5 +1,7 @@
 #pragma once
 
+#include "core/attributes.hpp"
+
 #include <cstddef>
 #include <string>
 #include <variant>
@@ -97,10 +99,20 @@ namespace slides_md
         std::vector<std::vector<Inlines>> rows;
     };
 
+    // Interactive element written as a fenced block, e.g.
+    //   ```pointcloud src="scan.ply" point-size=2
+    //   ```
+    // Rendered as a placeholder that presenter.js brings to life.
+    struct Widget
+    {
+        std::string kind; // e.g. "pointcloud"
+        Attributes attributes;
+    };
+
     struct BlockQuote;
     struct List;
 
-    using Block = std::variant<Heading, Paragraph, CodeBlock, Table, BlockQuote, List>;
+    using Block = std::variant<Heading, Paragraph, CodeBlock, Table, Widget, BlockQuote, List>;
     using Blocks = std::vector<Block>;
 
     struct BlockQuote

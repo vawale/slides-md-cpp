@@ -2,7 +2,7 @@
 // C++ core compiled to WebAssembly, then hands over to presenter.js.
 import createSlidesMd from './slides_md.js';
 
-const { resolveUrls, present } = globalThis.slidesMd;
+const slidesMd = globalThis.slidesMd;
 const deckEl = document.getElementById('deck');
 
 function toArray(vector) {
@@ -24,14 +24,21 @@ async function main() {
     }),
   ]);
 
+  // Raw .ply files are parsed, downsampled and packed by the C++ core.
+  slidesMd.pointCloudLoader = (bytes, maxPoints) => {
+    const result = module.packPointCloud(bytes, maxPoints ?? module.defaultMaxPoints);
+    if (result.error) throw new Error(result.error);
+    return result.data.buffer;
+  };
+
   const htmlSlides = toArray(module.renderDeck(markdown));
   // Build in an inert <template> so images don't start loading before their
   // URLs are resolved.
   const template = document.createElement('template');
   template.innerHTML = htmlSlides.map((h) => `<section class="slide">${h}</section>`).join('');
-  resolveUrls(template.content, deckUrl);
+  slidesMd.resolveUrls(template.content, deckUrl);
   deckEl.replaceChildren(template.content);
-  present();
+  slidesMd.present();
 }
 
 main().catch((err) => {

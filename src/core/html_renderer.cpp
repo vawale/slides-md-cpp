@@ -4,6 +4,7 @@
 #include "core/slide_splitter.hpp"
 #include "core/text.hpp"
 
+#include <algorithm>
 #include <format>
 #include <ranges>
 
@@ -181,6 +182,21 @@ namespace slides_md
                             out += "</tbody>\n";
                         }
                         out += "</table>\n";
+                    },
+                    [&](const Widget &widget) {
+                        out += std::format(R"(<div class="widget" data-kind="{}")", escape_html(widget.kind));
+                        for(const auto &[key, value] : widget.attributes)
+                        {
+                            // Attribute names come from the deck: keep only safe characters.
+                            const bool valid_name = std::ranges::all_of(key, [](char c) {
+                                return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-';
+                            });
+                            if(valid_name)
+                            {
+                                out += std::format(R"( data-{}="{}")", key, escape_html(value));
+                            }
+                        }
+                        out += "></div>\n";
                     },
                     [&](const BlockQuote &quote) {
                         out += "<blockquote>\n";

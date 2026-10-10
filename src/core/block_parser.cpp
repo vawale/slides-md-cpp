@@ -6,6 +6,8 @@
 #include "core/table.hpp"
 #include "core/text.hpp"
 
+#include <algorithm>
+#include <array>
 #include <memory>
 #include <optional>
 #include <ranges>
@@ -524,7 +526,7 @@ namespace slides_md
                 {
                     case NodeKind::paragraph: return Paragraph{ parse_inlines(trim_end(join_lines(node.lines))) };
                     case NodeKind::heading: return *node.heading;
-                    case NodeKind::code_block: return node.code;
+                    case NodeKind::code_block: return to_code_or_widget(node.code);
                     case NodeKind::table: return to_table(node);
                     case NodeKind::block_quote: return BlockQuote{ to_blocks(node) };
                     case NodeKind::list:
@@ -545,6 +547,20 @@ namespace slides_md
                     case NodeKind::list_item: break;
                 }
                 return Paragraph{}; // unreachable: documents and items are not blocks
+            }
+
+            // Fences whose language names a widget kind become widgets.
+            static Block to_code_or_widget(const CodeBlock &code)
+            {
+                constexpr std::array<std::string_view, 1> widget_kinds{ "pointcloud" };
+                if(std::ranges::find(widget_kinds, code.language) == widget_kinds.end())
+                {
+                    return code;
+                }
+                return Widget{
+                    .kind = code.language,
+                    .attributes = parse_attributes(std::string_view{ code.info }.substr(code.language.size())),
+                };
             }
 
             static Table to_table(const Node &node)

@@ -1,7 +1,8 @@
 // slides-md: converts a markdown deck into a self-contained HTML presentation.
 
+#include "cli/assets.hpp"
 #include "cli/cli_options.hpp"
-#include "cli/embed_images.hpp"
+#include "cli/embed_assets.hpp"
 #include "cli/presentation.hpp"
 #include "core/block_parser.hpp"
 #include "core/html_renderer.hpp"
@@ -60,10 +61,8 @@ namespace
         for(const auto slide_markdown : slides_md::split_slides(markdown))
         {
             auto document = slides_md::parse_document(slide_markdown);
-            if(options.embed_images)
-            {
-                slides_md::cli::embed_images(document, options.input.parent_path(), warnings);
-            }
+            slides_md::cli::embed_assets(
+                document, options.input.parent_path(), { .images = options.embed_images }, warnings);
             slides.push_back(slides_md::render_html(document));
         }
         for(const auto &warning : warnings)
@@ -108,7 +107,7 @@ int main(int argc, char **argv)
         }
         if(options->show_version)
         {
-            std::println("slides-md {}", version);
+            std::println("slides-md {} (web assets {})", version, slides_md::cli::web_assets_hash().substr(0, 12));
             return 0;
         }
         return run(*options);
