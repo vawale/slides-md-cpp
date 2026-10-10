@@ -58,6 +58,19 @@ namespace slides_md
                         render_inlines(paragraph.content, out);
                         out += "</p>\n";
                     },
+                    [&](const CodeBlock &code) {
+                        // "language-x" is the class highlight.js (and most highlighters) look for.
+                        if(code.language.empty())
+                        {
+                            out += "<pre><code>";
+                        }
+                        else
+                        {
+                            out += std::format(R"(<pre><code class="language-{}">)", escape_html(code.language));
+                        }
+                        out += escape_html(code.code);
+                        out += "</code></pre>\n";
+                    },
                 },
                 block);
         }

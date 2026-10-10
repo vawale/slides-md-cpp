@@ -1,5 +1,6 @@
 #include "core/block_parser.hpp"
 
+#include "core/fence.hpp"
 #include "core/inline_parser.hpp"
 #include "core/text.hpp"
 
@@ -60,7 +61,16 @@ namespace slides_md
             {
                 for(const auto line : split_lines(markdown))
                 {
-                    if(is_blank(line))
+                    if(m_code_block)
+                    {
+                        continue_code_block(line);
+                    }
+                    else if(auto fence = parse_fence_opening(line))
+                    {
+                        close_paragraph();
+                        open_code_block(*fence);
+                    }
+                    else if(is_blank(line))
                     {
                         close_paragraph();
                     }
@@ -75,10 +85,54 @@ namespace slides_md
                     }
                 }
                 close_paragraph();
+                close_code_block(); // an unclosed fence runs to the end of the slide
                 return std::move(m_document);
             }
 
         private:
+            struct OpenCodeBlock
+            {
+                Fence fence;
+                CodeBlock block;
+            };
+
+            void open_code_block(const Fence &fence)
+            {
+                const auto language = fence.info.substr(0, fence.info.find_first_of(" \t"));
+                m_code_block = OpenCodeBlock{
+                    .fence = fence,
+                    .block =
+                        CodeBlock{
+                            .language = std::string{ language },
+                            .info = std::string{ fence.info },
+                            .code = {},
+                        },
+                };
+            }
+
+            void continue_code_block(std::string_view line)
+            {
+                if(is_fence_closing(line, m_code_block->fence))
+                {
+                    close_code_block();
+                    return;
+                }
+                // Remove up to as many leading spaces as the opening fence had.
+                const auto spaces = std::min(line.find_first_not_of(' '), line.size());
+                line.remove_prefix(std::min(spaces, m_code_block->fence.indent));
+                m_code_block->block.code += line;
+                m_code_block->block.code += '\n';
+            }
+
+            void close_code_block()
+            {
+                if(m_code_block)
+                {
+                    m_document.blocks.emplace_back(std::move(m_code_block->block));
+                    m_code_block.reset();
+                }
+            }
+
             void close_paragraph()
             {
                 if(m_paragraph_lines.empty())
@@ -101,6 +155,7 @@ namespace slides_md
 
             Document m_document;
             std::vector<std::string_view> m_paragraph_lines;
+            std::optional<OpenCodeBlock> m_code_block;
         };
 
     } // namespace

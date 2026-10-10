@@ -44,3 +44,59 @@ TEST_CASE("parse_document builds the AST")
     CHECK(heading->level == 2);
     CHECK(std::holds_alternative<slides_md::Paragraph>(document.blocks.back()));
 }
+
+TEST_CASE("fenced code block with language")
+{
+    CHECK(
+        render_slide("```cpp\nint main() {}\n```")
+        == "<pre><code class=\"language-cpp\">int main() {}\n</code></pre>\n");
+    CHECK(
+        render_slide("~~~ python extra words\nx = 1\n~~~")
+        == "<pre><code class=\"language-python\">x = 1\n</code></pre>\n");
+}
+
+TEST_CASE("fenced code content is literal and escaped")
+{
+    CHECK(
+        render_slide("```\n# not a heading\n*not emphasis* <b>\n\n```")
+        == "<pre><code># not a heading\n*not emphasis* &lt;b&gt;\n\n</code></pre>\n");
+}
+
+TEST_CASE("closing fence must match character and be at least as long")
+{
+    CHECK(render_slide("```\naaa\n~~~\n```") == "<pre><code>aaa\n~~~\n</code></pre>\n");
+    CHECK(render_slide("````\naaa\n```\n``````") == "<pre><code>aaa\n```\n</code></pre>\n");
+    CHECK(render_slide("```\naaa\n``` not closing\n```") == "<pre><code>aaa\n``` not closing\n</code></pre>\n");
+}
+
+TEST_CASE("unclosed fence runs to the end of the slide")
+{
+    CHECK(render_slide("```\naaa\n\nbbb") == "<pre><code>aaa\n\nbbb\n</code></pre>\n");
+}
+
+TEST_CASE("fence indentation is removed from content lines")
+{
+    CHECK(render_slide("  ```\n  aaa\naaa\n    aaa\n  ```") == "<pre><code>aaa\naaa\n  aaa\n</code></pre>\n");
+    CHECK(render_slide("    ```\n    aaa") == "<p>```\naaa</p>\n");
+}
+
+TEST_CASE("backtick info string cannot contain backticks")
+{
+    CHECK(render_slide("``` aa ```\nfoo") == "<p><code>aa</code>\nfoo</p>\n");
+}
+
+TEST_CASE("fenced code interrupts a paragraph")
+{
+    CHECK(render_slide("text\n```\ncode\n```\nmore") == "<p>text</p>\n<pre><code>code\n</code></pre>\n<p>more</p>\n");
+}
+
+TEST_CASE("code block keeps the full info string")
+{
+    const auto document = slides_md::parse_document("```pointcloud src=\"scan.ply\"\n```");
+    REQUIRE(document.blocks.size() == 1);
+    const auto *code = std::get_if<slides_md::CodeBlock>(&document.blocks.front());
+    REQUIRE(code != nullptr);
+    CHECK(code->language == "pointcloud");
+    CHECK(code->info == "pointcloud src=\"scan.ply\"");
+    CHECK(code->code.empty());
+}

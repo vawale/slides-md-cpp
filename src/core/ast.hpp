@@ -58,7 +58,14 @@ namespace slides_md
         Inlines content;
     };
 
-    using Block = std::variant<Heading, Paragraph>;
+    struct CodeBlock
+    {
+        std::string language; // first word of the info string; empty if none
+        std::string info;     // full info string, kept for future attributes/widgets
+        std::string code;     // raw content, each line terminated by '\n'
+    };
+
+    using Block = std::variant<Heading, Paragraph, CodeBlock>;
 
     struct Document
     {

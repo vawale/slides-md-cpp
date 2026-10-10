@@ -10,6 +10,7 @@ set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
 # Core library: pure C++, no Emscripten dependency.
 add_library(slides_md_core
+    src/core/fence.cpp
     src/core/slide_splitter.cpp
     src/core/block_parser.cpp
     src/core/inline_parser.cpp

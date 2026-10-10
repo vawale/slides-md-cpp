@@ -28,6 +28,14 @@ TEST_CASE("does not split inside fenced code")
     CHECK(slides[1] == "next");
 }
 
+TEST_CASE("uses the same closing-fence rules as the block parser")
+{
+    // A shorter inner ``` does not close a ```` fence.
+    const auto slides = split_slides("````md\n```\n---\n```\n````\n---\nnext");
+    REQUIRE(slides.size() == 2);
+    CHECK(slides[1] == "next");
+}
+
 TEST_CASE("empty deck has no slides")
 {
     CHECK(split_slides("").empty());
