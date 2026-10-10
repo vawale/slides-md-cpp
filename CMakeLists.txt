@@ -35,13 +35,26 @@ if(EMSCRIPTEN)
         SUFFIX ".js"
         RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/web"
     )
-    # Copy static web shell + examples next to the generated module.
-    add_custom_command(TARGET slides_md POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_directory
-                "${CMAKE_CURRENT_SOURCE_DIR}/web" "${CMAKE_BINARY_DIR}/web"
-        COMMAND ${CMAKE_COMMAND} -E copy_directory
-                "${CMAKE_CURRENT_SOURCE_DIR}/examples" "${CMAKE_BINARY_DIR}/web"
+    # Copy the static web shell and example decks next to the generated module.
+    # One rule per file, so editing only HTML/JS/CSS/markdown still updates build/.
+    # CONFIGURE_DEPENDS re-globs on each build, picking up added or removed files.
+    file(GLOB web_assets CONFIGURE_DEPENDS
+        "${CMAKE_CURRENT_SOURCE_DIR}/web/*"
+        "${CMAKE_CURRENT_SOURCE_DIR}/examples/*"
     )
+    set(copied_web_assets)
+    foreach(asset IN LISTS web_assets)
+        cmake_path(GET asset FILENAME name)
+        set(output "${CMAKE_BINARY_DIR}/web/${name}")
+        add_custom_command(
+            OUTPUT "${output}"
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different "${asset}" "${output}"
+            DEPENDS "${asset}"
+            COMMENT "Copying ${name}"
+        )
+        list(APPEND copied_web_assets "${output}")
+    endforeach()
+    add_custom_target(slides_md_web_assets ALL DEPENDS ${copied_web_assets})
 else()
     include(CTest)
     if(BUILD_TESTING)
