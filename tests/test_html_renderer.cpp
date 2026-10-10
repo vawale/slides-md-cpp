@@ -9,8 +9,8 @@ TEST_CASE("escape_html escapes special characters")
 
 TEST_CASE("render_deck renders one fragment per slide")
 {
-    const auto html = revealcpp::render_deck("a < b\n---\nc");
+    const auto html = revealcpp::render_deck("# a < b\n---\nc");
     REQUIRE(html.size() == 2);
-    CHECK(html[0] == "<pre>a &lt; b\n</pre>");
-    CHECK(html[1] == "<pre>c</pre>");
+    CHECK(html[0] == "<h1>a &lt; b</h1>\n");
+    CHECK(html[1] == "<p>c</p>\n");
 }

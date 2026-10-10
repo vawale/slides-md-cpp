@@ -1,0 +1,14 @@
+#pragma once
+
+#include "core/ast.hpp"
+
+#include <string_view>
+
+namespace revealcpp
+{
+
+    // Parses one slide's markdown into a block-level document.
+    // Supported so far: ATX headings and paragraphs.
+    [[nodiscard]] Document parse_document(std::string_view markdown);
+
+} // namespace revealcpp

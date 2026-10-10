@@ -1,6 +1,15 @@
 # reveal-cpp
 
-Markdown slides rendered by C++23 compiled to WebAssembly.
+Markdown slides rendered by **C++23** compiled to *WebAssembly*.
+
+---
+
+## Inline formatting
+
+*Emphasis*, **strong**, ***both***, and `code spans`.  
+Intraword underscores stay literal: snake_case_name.
+
+Escapes work too: \*not emphasis\*
 
 ---
 

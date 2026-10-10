@@ -11,6 +11,8 @@ set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 # Core library: pure C++, no Emscripten dependency.
 add_library(revealcpp_core
     src/core/slide_splitter.cpp
+    src/core/block_parser.cpp
+    src/core/inline_parser.cpp
     src/core/html_renderer.cpp
 )
 target_include_directories(revealcpp_core PUBLIC src)

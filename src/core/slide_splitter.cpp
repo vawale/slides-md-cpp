@@ -1,22 +1,11 @@
 #include "core/slide_splitter.hpp"
 
+#include "core/text.hpp"
+
 namespace revealcpp
 {
     namespace
     {
-
-        constexpr std::string_view whitespace = " \t\r";
-
-        std::string_view trim(std::string_view s)
-        {
-            const auto first = s.find_first_not_of(whitespace);
-            if(first == std::string_view::npos)
-            {
-                return {};
-            }
-            const auto last = s.find_last_not_of(whitespace);
-            return s.substr(first, last - first + 1);
-        }
 
         bool is_fence(std::string_view trimmed_line)
         {
