@@ -38,7 +38,7 @@ if(EMSCRIPTEN)
     # Copy the static web shell and example decks next to the generated module.
     # One rule per file, so editing only HTML/JS/CSS/markdown still updates build/.
     # CONFIGURE_DEPENDS re-globs on each build, picking up added or removed files.
-    file(GLOB web_assets CONFIGURE_DEPENDS
+    file(GLOB web_assets LIST_DIRECTORIES false CONFIGURE_DEPENDS
         "${CMAKE_CURRENT_SOURCE_DIR}/web/*"
         "${CMAKE_CURRENT_SOURCE_DIR}/examples/*"
     )

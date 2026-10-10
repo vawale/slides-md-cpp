@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 200" font-family="system-ui, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#8a8a8a"/>
+    </marker>
+  </defs>
+  <g font-size="22" text-anchor="middle">
+    <rect x="10" y="50" width="220" height="100" rx="12" fill="#22303c" stroke="#42affa" stroke-width="2"/>
+    <text x="120" y="95" fill="#eeeeee">deck.md</text>
+    <text x="120" y="125" fill="#8a8a8a" font-size="16">Markdown</text>
+
+    <rect x="340" y="50" width="220" height="100" rx="12" fill="#2b2238" stroke="#c792ea" stroke-width="2"/>
+    <text x="450" y="95" fill="#eeeeee">C++23 parser</text>
+    <text x="450" y="125" fill="#8a8a8a" font-size="16">WebAssembly</text>
+
+    <rect x="670" y="50" width="220" height="100" rx="12" fill="#1f3326" stroke="#7ee787" stroke-width="2"/>
+    <text x="780" y="95" fill="#eeeeee">HTML slides</text>
+    <text x="780" y="125" fill="#8a8a8a" font-size="16">browser</text>
+  </g>
+  <line x1="235" y1="100" x2="333" y2="100" stroke="#8a8a8a" stroke-width="3" marker-end="url(#arrow)"/>
+  <line x1="565" y1="100" x2="663" y2="100" stroke="#8a8a8a" stroke-width="3" marker-end="url(#arrow)"/>
+</svg>

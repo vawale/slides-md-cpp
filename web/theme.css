@@ -65,7 +65,9 @@ pre {
 code { font-family: var(--mono); }
 pre code.hljs { padding: 0; background: transparent; }
 
-img { max-width: 100%; max-height: 520px; object-fit: contain; align-self: center; }
+img { max-width: 100%; max-height: 520px; object-fit: contain; vertical-align: middle; }
+/* An image alone in its paragraph is centered on the slide. */
+p:has(> img:only-child) { text-align: center; }
 
 table { border-collapse: collapse; margin: 0.5em auto; font-size: 0.8em; }
 th, td { padding: 0.3em 0.8em; border-bottom: 1px solid #444; }

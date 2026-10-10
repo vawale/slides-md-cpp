@@ -76,9 +76,65 @@ namespace slides_md
                 {
                     normalize(strong->children);
                 }
+                else if(auto *link = std::get_if<Link>(&node))
+                {
+                    normalize(link->children);
+                }
+                else if(auto *image = std::get_if<Image>(&node))
+                {
+                    normalize(image->alt);
+                }
                 result.push_back(std::move(node));
             }
             nodes = std::move(result);
+        }
+
+        // An unmatched "[" or "![" waiting for its "]".
+        struct Bracket
+        {
+            std::list<Inline>::iterator node; // Text node holding "[" or "!["
+            std::size_t delimiter_bottom;     // m_delimiters.size() when the bracket was opened
+            bool image;
+            bool active = true; // links cannot contain links: earlier "[" are deactivated
+        };
+
+        // Destination and optional title of an inline link: "(dest "title")".
+        struct LinkTarget
+        {
+            std::string destination;
+            std::string title;
+            std::size_t end; // position just past the closing ')'
+        };
+
+        // Removes backslash escapes before ASCII punctuation.
+        std::string unescape(std::string_view text)
+        {
+            std::string out;
+            out.reserve(text.size());
+            for(std::size_t i = 0; i < text.size(); ++i)
+            {
+                if(text[i] == '\\' && i + 1 < text.size() && is_ascii_punctuation(text[i + 1]))
+                {
+                    ++i;
+                }
+                out += text[i];
+            }
+            return out;
+        }
+
+        constexpr bool is_ascii_alpha(char c)
+        {
+            return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
+        }
+
+        constexpr bool is_ascii_alphanumeric(char c)
+        {
+            return is_ascii_alpha(c) || (c >= '0' && c <= '9');
+        }
+
+        constexpr bool is_ascii_control_or_space(char c)
+        {
+            return static_cast<unsigned char>(c) <= 0x20 || c == 0x7f;
         }
 
         class InlineParser
@@ -99,6 +155,20 @@ namespace slides_md
                         case '*':
                         case '_': parse_delimiter_run(c); break;
                         case '\n': parse_line_break(); break;
+                        case '[': open_bracket(false); break;
+                        case '!':
+                            if(char_at(m_pos + 1) == '[')
+                            {
+                                open_bracket(true);
+                            }
+                            else
+                            {
+                                m_pending += c;
+                                ++m_pos;
+                            }
+                            break;
+                        case ']': close_bracket(); break;
+                        case '<': parse_autolink(); break;
                         default:
                             m_pending += c;
                             ++m_pos;
@@ -106,7 +176,7 @@ namespace slides_md
                     }
                 }
                 flush_text();
-                process_emphasis();
+                process_emphasis(0);
 
                 Inlines result{ std::make_move_iterator(m_nodes.begin()), std::make_move_iterator(m_nodes.end()) };
                 normalize(result);
@@ -262,6 +332,208 @@ namespace slides_md
                 m_pos = after_pos;
             }
 
+            void open_bracket(bool image)
+            {
+                flush_text();
+                m_nodes.emplace_back(Text{ image ? "![" : "[" });
+                m_brackets.push_back(
+                    Bracket{
+                        .node = std::prev(m_nodes.end()),
+                        .delimiter_bottom = m_delimiters.size(),
+                        .image = image,
+                    });
+                m_pos += image ? 2 : 1;
+            }
+
+            // CommonMark "look for link or image": pair "]" with the nearest
+            // opener and, if an inline link target follows, build the node.
+            void close_bracket()
+            {
+                ++m_pos; // past ']'
+                if(m_brackets.empty())
+                {
+                    m_pending += ']';
+                    return;
+                }
+                const auto opener = m_brackets.back();
+                m_brackets.pop_back();
+                auto target = opener.active ? parse_link_target(m_pos) : std::nullopt;
+                if(!target)
+                {
+                    m_pending += ']';
+                    return;
+                }
+
+                flush_text();
+                // Emphasis inside the brackets is resolved before the children move.
+                process_emphasis(opener.delimiter_bottom);
+                Inlines children{ std::make_move_iterator(std::next(opener.node)),
+                                  std::make_move_iterator(m_nodes.end()) };
+                m_nodes.erase(std::next(opener.node), m_nodes.end());
+                if(opener.image)
+                {
+                    *opener.node = Image{
+                        .source = std::move(target->destination),
+                        .title = std::move(target->title),
+                        .alt = std::move(children),
+                    };
+                }
+                else
+                {
+                    *opener.node = Link{
+                        .destination = std::move(target->destination),
+                        .title = std::move(target->title),
+                        .children = std::move(children),
+                    };
+                    for(auto &bracket : m_brackets)
+                    {
+                        if(!bracket.image)
+                        {
+                            bracket.active = false;
+                        }
+                    }
+                }
+                m_pos = target->end;
+            }
+
+            void skip_whitespace(std::size_t &pos) const
+            {
+                while(pos < m_text.size() && is_unicode_whitespace(m_text[pos]))
+                {
+                    ++pos;
+                }
+            }
+
+            // Parses "(destination "title")" starting at `pos`.
+            [[nodiscard]] std::optional<LinkTarget> parse_link_target(std::size_t pos) const
+            {
+                if(char_at(pos) != '(')
+                {
+                    return std::nullopt;
+                }
+                ++pos;
+                skip_whitespace(pos);
+
+                LinkTarget target{};
+                if(char_at(pos) == '<')
+                {
+                    // <destination with spaces>
+                    const auto begin = ++pos;
+                    while(pos < m_text.size() && m_text[pos] != '>' && m_text[pos] != '<' && m_text[pos] != '\n')
+                    {
+                        pos += (m_text[pos] == '\\' && pos + 1 < m_text.size()) ? 2U : 1U;
+                    }
+                    if(char_at(pos) != '>')
+                    {
+                        return std::nullopt;
+                    }
+                    target.destination = unescape(m_text.substr(begin, pos - begin));
+                    ++pos;
+                }
+                else
+                {
+                    // Bare destination: no spaces or control characters, balanced parentheses.
+                    const auto begin = pos;
+                    std::size_t depth = 0;
+                    while(pos < m_text.size() && !is_ascii_control_or_space(m_text[pos]))
+                    {
+                        const char c = m_text[pos];
+                        if(c == '\\' && is_ascii_punctuation(char_at(pos + 1)))
+                        {
+                            pos += 2;
+                            continue;
+                        }
+                        if(c == '(')
+                        {
+                            ++depth;
+                        }
+                        else if(c == ')')
+                        {
+                            if(depth == 0)
+                            {
+                                break;
+                            }
+                            --depth;
+                        }
+                        ++pos;
+                    }
+                    if(depth != 0)
+                    {
+                        return std::nullopt;
+                    }
+                    target.destination = unescape(m_text.substr(begin, pos - begin));
+                }
+
+                const auto before_title = pos;
+                skip_whitespace(pos);
+                const char quote = char_at(pos);
+                if(pos > before_title && (quote == '"' || quote == '\'' || quote == '('))
+                {
+                    const char closing = quote == '(' ? ')' : quote;
+                    const auto begin = ++pos;
+                    while(pos < m_text.size() && m_text[pos] != closing)
+                    {
+                        if(quote == '(' && m_text[pos] == '(')
+                        {
+                            return std::nullopt;
+                        }
+                        pos += (m_text[pos] == '\\' && pos + 1 < m_text.size()) ? 2U : 1U;
+                    }
+                    if(char_at(pos) != closing)
+                    {
+                        return std::nullopt;
+                    }
+                    target.title = unescape(m_text.substr(begin, pos - begin));
+                    ++pos;
+                    skip_whitespace(pos);
+                }
+
+                if(char_at(pos) != ')')
+                {
+                    return std::nullopt;
+                }
+                target.end = pos + 1;
+                return target;
+            }
+
+            // URI autolink: "<scheme:rest>", scheme is 2-32 chars [A-Za-z][A-Za-z0-9+.-]*.
+            void parse_autolink()
+            {
+                constexpr std::size_t min_scheme = 2;
+                constexpr std::size_t max_scheme = 32;
+
+                auto pos = m_pos + 1;
+                const auto scheme_begin = pos;
+                if(is_ascii_alpha(char_at(pos)))
+                {
+                    ++pos;
+                    while(is_ascii_alphanumeric(char_at(pos)) || char_at(pos) == '+' || char_at(pos) == '.'
+                          || char_at(pos) == '-')
+                    {
+                        ++pos;
+                    }
+                }
+                const auto scheme_length = pos - scheme_begin;
+                if(scheme_length >= min_scheme && scheme_length <= max_scheme && char_at(pos) == ':')
+                {
+                    while(pos < m_text.size() && m_text[pos] != '>' && m_text[pos] != '<'
+                          && !is_ascii_control_or_space(m_text[pos]))
+                    {
+                        ++pos;
+                    }
+                    if(char_at(pos) == '>')
+                    {
+                        const std::string uri{ m_text.substr(scheme_begin, pos - scheme_begin) };
+                        flush_text();
+                        m_nodes.emplace_back(Link{ .destination = uri, .title = {}, .children = { Text{ uri } } });
+                        m_pos = pos + 1;
+                        return;
+                    }
+                }
+                m_pending += '<';
+                ++m_pos;
+            }
+
             // Lower bound for opener searches, keyed by delimiter character,
             // whether the closer can open, and closer length mod 3.
             static std::size_t bottom_key(const Delimiter &closer)
@@ -286,11 +558,12 @@ namespace slides_md
 
             // CommonMark "process emphasis": walk closers left to right, pair each
             // with the nearest matching opener, and wrap the nodes between them.
-            void process_emphasis()
+            void process_emphasis(std::size_t stack_bottom)
             {
                 std::array<std::size_t, 12> openers_bottom{};
+                openers_bottom.fill(stack_bottom);
 
-                for(std::size_t closer_index = 0; closer_index < m_delimiters.size();)
+                for(auto closer_index = stack_bottom; closer_index < m_delimiters.size();)
                 {
                     auto &closer = m_delimiters.at(closer_index);
                     if(!closer.active || !closer.can_close || closer.length == 0)
@@ -346,6 +619,12 @@ namespace slides_md
                         ++closer_index;
                     }
                 }
+
+                // Everything above the bottom is resolved; leftovers are literal text.
+                for(auto i = stack_bottom; i < m_delimiters.size(); ++i)
+                {
+                    m_delimiters.at(i).active = false;
+                }
             }
 
             std::string_view m_text;
@@ -353,6 +632,7 @@ namespace slides_md
             std::string m_pending;
             std::list<Inline> m_nodes; // list: delimiter iterators stay valid while splicing
             std::vector<Delimiter> m_delimiters;
+            std::vector<Bracket> m_brackets;
         };
 
     } // namespace

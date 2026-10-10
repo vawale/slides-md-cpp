@@ -22,6 +22,21 @@ function toArray(vector) {
   return out;
 }
 
+// Resolves relative image/link URLs against the deck's location, so a deck
+// can live in a subdirectory next to its images. Links open in a new tab.
+function resolveUrls(root, deckUrl) {
+  for (const img of root.querySelectorAll('img[src]')) {
+    img.setAttribute('src', new URL(img.getAttribute('src'), deckUrl).href);
+  }
+  for (const a of root.querySelectorAll('a[href]')) {
+    const href = a.getAttribute('href');
+    if (href.startsWith('#')) continue;
+    a.setAttribute('href', new URL(href, deckUrl).href);
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+  }
+}
+
 function forEachWidget(slide, action) {
   for (const el of slide.querySelectorAll('.widget[data-kind]')) {
     widgets[el.dataset.kind]?.[action]?.(el);
@@ -68,7 +83,7 @@ function onKey(event) {
 
 async function main() {
   const params = new URLSearchParams(location.search);
-  const deckUrl = params.get('deck') ?? 'demo.md';
+  const deckUrl = new URL(params.get('deck') ?? 'demo.md', location.href);
 
   const [module, markdown] = await Promise.all([
     createSlidesMd(),
@@ -79,7 +94,12 @@ async function main() {
   ]);
 
   const htmlSlides = toArray(module.renderDeck(markdown));
-  deckEl.innerHTML = htmlSlides.map((h) => `<section class="slide">${h}</section>`).join('');
+  // Build in an inert <template> so images don't start loading before their
+  // URLs are resolved.
+  const template = document.createElement('template');
+  template.innerHTML = htmlSlides.map((h) => `<section class="slide">${h}</section>`).join('');
+  resolveUrls(template.content, deckUrl);
+  deckEl.replaceChildren(template.content);
   slides = [...deckEl.querySelectorAll('.slide')];
 
   globalThis.hljs?.highlightAll();

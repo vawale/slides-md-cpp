@@ -81,3 +81,70 @@ TEST_CASE("line breaks")
     CHECK(inline_html("foo\\\nbar") == "foo<br>\nbar");
     CHECK(inline_html("foo \nbar") == "foo\nbar");
 }
+
+TEST_CASE("inline links")
+{
+    CHECK(inline_html("[link](/uri \"title\")") == "<a href=\"/uri\" title=\"title\">link</a>");
+    CHECK(inline_html("[link](/uri)") == "<a href=\"/uri\">link</a>");
+    CHECK(inline_html("[link]()") == "<a href=\"\">link</a>");
+    CHECK(inline_html("[link](<>)") == "<a href=\"\">link</a>");
+    CHECK(inline_html("[link](</my uri>)") == "<a href=\"/my uri\">link</a>");
+    CHECK(inline_html("[link](foo(and(bar)))") == "<a href=\"foo(and(bar))\">link</a>");
+    CHECK(inline_html("[link](foo\\)\\:)") == "<a href=\"foo):\">link</a>");
+    CHECK(inline_html("[link](/url 'title')") == "<a href=\"/url\" title=\"title\">link</a>");
+    CHECK(inline_html("[link](/url (title))") == "<a href=\"/url\" title=\"title\">link</a>");
+    CHECK(inline_html("[a](<b)c>)") == "<a href=\"b)c\">a</a>");
+}
+
+TEST_CASE("link text can contain inline formatting")
+{
+    CHECK(
+        inline_html("[link *foo **bar** `#`*](/uri)")
+        == "<a href=\"/uri\">link <em>foo <strong>bar</strong> <code>#</code></em></a>");
+    CHECK(inline_html("*[foo*](/uri)") == "*<a href=\"/uri\">foo*</a>");
+}
+
+TEST_CASE("links cannot contain other links")
+{
+    CHECK(inline_html("[foo [bar](/uri)](/uri)") == "[foo <a href=\"/uri\">bar</a>](/uri)");
+}
+
+TEST_CASE("invalid link syntax stays literal")
+{
+    CHECK(inline_html("[link] (/uri)") == "[link] (/uri)");
+    CHECK(inline_html("[link](/my uri)") == "[link](/my uri)");
+    CHECK(inline_html("[link](foo(and(bar))") == "[link](foo(and(bar))");
+    CHECK(inline_html("[link") == "[link");
+    CHECK(inline_html("link]") == "link]");
+    // Code spans bind tighter than link brackets (CommonMark example 524).
+    CHECK(inline_html("[foo`](/uri)`") == "[foo<code>](/uri)</code>");
+}
+
+TEST_CASE("link attributes are escaped")
+{
+    CHECK(
+        inline_html("[x](/a?b=1&c=2 \"say \\\"hi\\\"\")")
+        == "<a href=\"/a?b=1&amp;c=2\" title=\"say &quot;hi&quot;\">x</a>");
+}
+
+TEST_CASE("images")
+{
+    CHECK(inline_html("![foo](/url \"title\")") == "<img src=\"/url\" alt=\"foo\" title=\"title\">");
+    CHECK(inline_html("![foo *bar*](train.jpg)") == "<img src=\"train.jpg\" alt=\"foo bar\">");
+    CHECK(inline_html("![foo ![bar](/url)](/url2)") == "<img src=\"/url2\" alt=\"foo bar\">");
+    CHECK(
+        inline_html("[![logo](logo.svg)](https://example.com)")
+        == "<a href=\"https://example.com\"><img src=\"logo.svg\" alt=\"logo\"></a>");
+    CHECK(inline_html("!not an image") == "!not an image");
+}
+
+TEST_CASE("URI autolinks")
+{
+    CHECK(inline_html("<http://foo.bar.baz>") == "<a href=\"http://foo.bar.baz\">http://foo.bar.baz</a>");
+    CHECK(
+        inline_html("<https://x.org/a?b=c&d>")
+        == "<a href=\"https://x.org/a?b=c&amp;d\">https://x.org/a?b=c&amp;d</a>");
+    CHECK(inline_html("<http://foo.bar/baz bim>") == "&lt;http://foo.bar/baz bim&gt;");
+    CHECK(inline_html("<m:abc>") == "&lt;m:abc&gt;");
+    CHECK(inline_html("a < b") == "a &lt; b");
+}

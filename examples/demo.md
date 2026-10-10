@@ -13,6 +13,14 @@ Escapes work too: \*not emphasis\*
 
 ---
 
+## Images and links
+
+![Markdown to slides pipeline](pipeline.svg "How slides-md-cpp works")
+
+Source on [GitHub](https://github.com/vawale/slides-md-cpp), spec at <https://spec.commonmark.org>.
+
+---
+
 ## Code
 
 ```cpp

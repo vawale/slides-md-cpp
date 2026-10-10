@@ -14,6 +14,31 @@ namespace slides_md
 
         void render_inlines(const Inlines &nodes, std::string &out);
 
+        // Plain-text content of inlines, used for image alt attributes.
+        void render_plain_text(const Inlines &nodes, std::string &out)
+        {
+            for(const auto &node : nodes)
+            {
+                std::visit(
+                    Overloaded{
+                        [&](const Text &text) { out += text.text; },
+                        [&](const CodeSpan &code) { out += code.code; },
+                        [&](const SoftBreak &) { out += ' '; },
+                        [&](const HardBreak &) { out += ' '; },
+                        [&](const Emphasis &emphasis) { render_plain_text(emphasis.children, out); },
+                        [&](const Strong &strong) { render_plain_text(strong.children, out); },
+                        [&](const Link &link) { render_plain_text(link.children, out); },
+                        [&](const Image &image) { render_plain_text(image.alt, out); },
+                    },
+                    node);
+            }
+        }
+
+        std::string title_attribute(const std::string &title)
+        {
+            return title.empty() ? std::string{} : std::format(R"( title="{}")", escape_html(title));
+        }
+
         void render_inline(const Inline &node, std::string &out)
         {
             std::visit(
@@ -31,6 +56,21 @@ namespace slides_md
                         out += "<strong>";
                         render_inlines(strong.children, out);
                         out += "</strong>";
+                    },
+                    [&](const Link &link) {
+                        out += std::format(
+                            R"(<a href="{}"{}>)", escape_html(link.destination), title_attribute(link.title));
+                        render_inlines(link.children, out);
+                        out += "</a>";
+                    },
+                    [&](const Image &image) {
+                        std::string alt;
+                        render_plain_text(image.alt, alt);
+                        out += std::format(
+                            R"(<img src="{}" alt="{}"{}>)",
+                            escape_html(image.source),
+                            escape_html(alt),
+                            title_attribute(image.title));
                     },
                 },
                 node);

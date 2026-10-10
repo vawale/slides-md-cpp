@@ -31,8 +31,10 @@ namespace slides_md
 
     struct Emphasis;
     struct Strong;
+    struct Link;
+    struct Image;
 
-    using Inline = std::variant<Text, CodeSpan, SoftBreak, HardBreak, Emphasis, Strong>;
+    using Inline = std::variant<Text, CodeSpan, SoftBreak, HardBreak, Emphasis, Strong, Link, Image>;
     using Inlines = std::vector<Inline>;
 
     struct Emphasis
@@ -43,6 +45,20 @@ namespace slides_md
     struct Strong
     {
         Inlines children;
+    };
+
+    struct Link
+    {
+        std::string destination;
+        std::string title; // empty if none
+        Inlines children;
+    };
+
+    struct Image
+    {
+        std::string source;
+        std::string title; // empty if none
+        Inlines alt;       // rendered as plain text in the alt attribute
     };
 
     // ---- Block nodes ----
