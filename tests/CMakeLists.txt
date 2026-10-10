@@ -15,6 +15,7 @@ add_executable(slides_md_tests
     test_html_renderer.cpp
     test_block_parser.cpp
     test_inline_parser.cpp
+    test_containers.cpp
 )
 target_link_libraries(slides_md_tests PRIVATE slides_md_core doctest::doctest)
 slides_md_set_compiler_options(slides_md_tests)

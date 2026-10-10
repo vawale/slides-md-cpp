@@ -81,11 +81,35 @@ namespace slides_md
         std::string code;     // raw content, each line terminated by '\n'
     };
 
-    using Block = std::variant<Heading, Paragraph, CodeBlock>;
+    struct BlockQuote;
+    struct List;
+
+    using Block = std::variant<Heading, Paragraph, CodeBlock, BlockQuote, List>;
+    using Blocks = std::vector<Block>;
+
+    struct BlockQuote
+    {
+        Blocks children;
+    };
+
+    struct ListItem
+    {
+        Blocks children;
+    };
+
+    struct List
+    {
+        bool ordered;
+        std::size_t start; // first number of an ordered list
+        // A tight list has no blank lines between items or their blocks; its
+        // paragraphs render without <p> tags.
+        bool tight;
+        std::vector<ListItem> items;
+    };
 
     struct Document
     {
-        std::vector<Block> blocks;
+        Blocks blocks;
     };
 
 } // namespace slides_md

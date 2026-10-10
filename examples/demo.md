@@ -13,6 +13,21 @@ Escapes work too: \*not emphasis\*
 
 ---
 
+## Lists and quotes
+
+- Hand-written **CommonMark** parser
+  - container blocks: lists, quotes
+  - leaf blocks: headings, code, paragraphs
+- Compiled to *WebAssembly*
+
+1. Write `deck.md`
+2. Serve it
+3. Present
+
+> Any sufficiently advanced slide deck is indistinguishable from a markdown file.
+
+---
+
 ## Images and links
 
 ![Markdown to slides pipeline](pipeline.svg "How slides-md-cpp works")

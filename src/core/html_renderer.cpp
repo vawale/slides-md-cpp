@@ -84,6 +84,37 @@ namespace slides_md
             }
         }
 
+        void render_block(const Block &block, std::string &out);
+
+        void render_blocks(const Blocks &blocks, std::string &out)
+        {
+            for(const auto &block : blocks)
+            {
+                render_block(block, out);
+            }
+        }
+
+        // In a tight list, paragraphs are rendered without <p>; other blocks
+        // start on their own line.
+        void render_list_item(const ListItem &item, bool tight, std::string &out)
+        {
+            out += "<li>";
+            for(const auto &block : item.children)
+            {
+                if(const auto *paragraph = std::get_if<Paragraph>(&block); paragraph != nullptr && tight)
+                {
+                    render_inlines(paragraph->content, out);
+                    continue;
+                }
+                if(!out.ends_with('\n'))
+                {
+                    out += '\n';
+                }
+                render_block(block, out);
+            }
+            out += "</li>\n";
+        }
+
         void render_block(const Block &block, std::string &out)
         {
             std::visit(
@@ -110,6 +141,30 @@ namespace slides_md
                         }
                         out += escape_html(code.code);
                         out += "</code></pre>\n";
+                    },
+                    [&](const BlockQuote &quote) {
+                        out += "<blockquote>\n";
+                        render_blocks(quote.children, out);
+                        out += "</blockquote>\n";
+                    },
+                    [&](const List &list) {
+                        if(!list.ordered)
+                        {
+                            out += "<ul>\n";
+                        }
+                        else if(list.start == 1)
+                        {
+                            out += "<ol>\n";
+                        }
+                        else
+                        {
+                            out += std::format("<ol start=\"{}\">\n", list.start);
+                        }
+                        for(const auto &item : list.items)
+                        {
+                            render_list_item(item, list.tight, out);
+                        }
+                        out += list.ordered ? "</ol>\n" : "</ul>\n";
                     },
                 },
                 block);
@@ -139,10 +194,7 @@ namespace slides_md
     std::string render_html(const Document &document)
     {
         std::string out;
-        for(const auto &block : document.blocks)
-        {
-            render_block(block, out);
-        }
+        render_blocks(document.blocks, out);
         return out;
     }
 

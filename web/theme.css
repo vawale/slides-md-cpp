@@ -69,6 +69,21 @@ img { max-width: 100%; max-height: 520px; object-fit: contain; vertical-align: m
 /* An image alone in its paragraph is centered on the slide. */
 p:has(> img:only-child) { text-align: center; }
 
+ul, ol { margin: 0.3em 0; padding-left: 1.4em; }
+li { margin: 0.2em 0; }
+li > ul, li > ol { margin: 0.1em 0; font-size: 0.9em; }
+li::marker { color: var(--accent); }
+
+blockquote {
+  margin: 0.5em 0;
+  padding: 0.3em 1em;
+  border-left: 4px solid var(--accent);
+  background: rgba(66, 175, 250, 0.08);
+  color: #cfd8e3;
+  font-style: italic;
+}
+blockquote p { margin: 0.3em 0; }
+
 table { border-collapse: collapse; margin: 0.5em auto; font-size: 0.8em; }
 th, td { padding: 0.3em 0.8em; border-bottom: 1px solid #444; }
 th { border-bottom: 2px solid var(--fg); }
