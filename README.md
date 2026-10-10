@@ -6,11 +6,34 @@ WebAssembly, renders a `.md` deck as slides in the browser.
 Inspired by [reveal.js](https://revealjs.com) and its markdown plugin; not affiliated with
 or endorsed by the reveal.js project.
 
+## Command-line tool
+
+`slides-md` turns a deck into one self-contained HTML file. The theme and presenter
+script are compiled into the binary (C++26 `#embed`), so the binary needs no other
+files, and the output opens straight from disk:
+
+```sh
+slides-md talk.md                     # writes talk.html
+slides-md talk.md --embed-images      # also inlines local images as data: URIs
+slides-md talk.md -o - --title "Talk" # write to stdout
+```
+
+Only highlight.js is loaded from a CDN, for code highlighting.
+
+Build a distributable binary (no sanitizers, static libstdc++; on Fedora this needs
+`libstdc++-static`):
+
+```sh
+cmake --preset release && cmake --build --preset release
+```
+
 ## Layout
 
 - `src/core/` — pure C++ library (slide splitting, parsing, HTML rendering). No Emscripten dependency.
+- `src/cli/` — the `slides-md` command-line tool.
 - `src/wasm/bindings.cpp` — embind bindings (`renderDeck(markdown) -> string[]`).
-- `web/` — thin JS shell (navigation, scaling, highlight.js, widget registry) and theme.
+- `web/` — `presenter.js` (navigation, scaling, highlight.js, widget registry, shared with the CLI),
+  `shell.js` (WASM viewer loader) and the theme.
 - `tests/` — doctest unit tests, built natively.
 
 ## Native build and tests

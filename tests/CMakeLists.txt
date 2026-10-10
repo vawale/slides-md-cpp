@@ -17,8 +17,9 @@ add_executable(slides_md_tests
     test_inline_parser.cpp
     test_containers.cpp
     test_tables.cpp
+    test_cli.cpp
 )
-target_link_libraries(slides_md_tests PRIVATE slides_md_core doctest::doctest)
+target_link_libraries(slides_md_tests PRIVATE slides_md_cli_lib doctest::doctest)
 slides_md_set_compiler_options(slides_md_tests)
 
 add_test(NAME slides_md_tests COMMAND slides_md_tests)

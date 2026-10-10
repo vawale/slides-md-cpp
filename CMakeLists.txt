@@ -57,6 +57,32 @@ if(EMSCRIPTEN)
     endforeach()
     add_custom_target(slides_md_web_assets ALL DEPENDS ${copied_web_assets})
 else()
+    # Native CLI. Its web assets are compiled in with C++26 #embed.
+    add_library(slides_md_cli_lib
+        src/cli/assets.cpp
+        src/cli/base64.cpp
+        src/cli/cli_options.cpp
+        src/cli/embed_images.cpp
+        src/cli/presentation.cpp
+    )
+    target_link_libraries(slides_md_cli_lib PUBLIC slides_md_core)
+    slides_md_set_compiler_options(slides_md_cli_lib)
+    target_compile_features(slides_md_cli_lib PUBLIC cxx_std_26)
+    set_source_files_properties(src/cli/assets.cpp PROPERTIES
+        OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/web/theme.css;${CMAKE_CURRENT_SOURCE_DIR}/web/presenter.js"
+    )
+
+    add_executable(slides-md src/cli/main.cpp)
+    target_link_libraries(slides-md PRIVATE slides_md_cli_lib)
+    slides_md_set_compiler_options(slides-md)
+    # Link the C++ runtime statically so the binary runs on systems with an
+    # older libstdc++ (only glibc is needed).
+    option(SLIDES_MD_STATIC_RUNTIME "Link libstdc++/libgcc statically into slides-md" OFF)
+    if(SLIDES_MD_STATIC_RUNTIME AND NOT MSVC)
+        target_link_options(slides-md PRIVATE -static-libstdc++ -static-libgcc)
+    endif()
+    install(TARGETS slides-md)
+
     include(CTest)
     if(BUILD_TESTING)
         add_subdirectory(tests)

@@ -36,6 +36,19 @@
       }
     },
     {
+      "name": "release",
+      "displayName": "Distributable CLI (GCC, no sanitizers, static libstdc++)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/release",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_CXX_COMPILER": "g++",
+        "SLIDES_MD_WARNINGS_AS_ERRORS": "ON",
+        "SLIDES_MD_ENABLE_ASAN": "OFF",
+        "SLIDES_MD_STATIC_RUNTIME": "ON"
+      }
+    },
+    {
       "name": "wasm-release",
       "displayName": "WebAssembly release (Emscripten)",
       "generator": "Ninja",
@@ -58,6 +71,10 @@
       "configurePreset": "native-release-gcc"
     },
     {
+      "name": "release",
+      "configurePreset": "release"
+    },
+    {
       "name": "wasm-release",
       "configurePreset": "wasm-release"
     }
@@ -73,6 +90,13 @@
     {
       "name": "native-release-gcc",
       "configurePreset": "native-release-gcc",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "release",
+      "configurePreset": "release",
       "output": {
         "outputOnFailure": true
       }
