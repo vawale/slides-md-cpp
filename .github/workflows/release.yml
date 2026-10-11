@@ -1,0 +1,26 @@
+# Builds the slides-md CLI for Linux x86-64 when a version tag is pushed
+# (git tag v0.1.0 && git push origin v0.1.0) and uploads it as an artifact.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch: # also allow manual runs from the Actions tab
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    # AlmaLinux 9: an old glibc, so the binary runs on most current
+    # distributions; GCC 15 comes from gcc-toolset-15 (see the script).
+    container: almalinux:9
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test
+        run: ci/build-release.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: slides-md-linux-x86_64-${{ github.ref_name }}
+          path: |
+            dist/slides-md
+            LICENSE
+          if-no-files-found: error

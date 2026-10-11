@@ -37,13 +37,14 @@
     },
     {
       "name": "release",
-      "displayName": "Distributable CLI (GCC, no sanitizers, static libstdc++)",
+      "displayName": "Distributable CLI (GCC, no warnings or sanitizers, static libstdc++)",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/release",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
         "CMAKE_CXX_COMPILER": "g++",
-        "SLIDES_MD_WARNINGS_AS_ERRORS": "ON",
+        "SLIDES_MD_ENABLE_WARNINGS": "OFF",
+        "SLIDES_MD_WARNINGS_AS_ERRORS": "OFF",
         "SLIDES_MD_ENABLE_ASAN": "OFF",
         "SLIDES_MD_STATIC_RUNTIME": "ON"
       }

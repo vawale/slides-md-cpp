@@ -113,11 +113,20 @@ configure needs Emscripten: it builds that module itself in a nested build
 `-DSLIDES_MD_WEBGL2_JS=build/wasm/web/slides_md_webgl2.js`, or leave it out with
 `-DSLIDES_MD_CLI_RENDERERS=threejs`.
 
-Build a distributable binary (no sanitizers, static libstdc++; on Fedora this needs
-`libstdc++-static`):
+Build a distributable binary (no warnings or sanitizers, static libstdc++; on Fedora this
+needs `libstdc++-static`):
 
 ```sh
 cmake --preset release && cmake --build --preset release
+```
+
+Release binaries are built by GitHub Actions when a `v*` tag is pushed
+(`.github/workflows/release.yml`), in an AlmaLinux 9 container with GCC 15, so they run on
+any x86-64 Linux with glibc 2.35 or newer (Ubuntu 22.04, Debian 12, RHEL 9 and later). The
+same build runs locally with:
+
+```sh
+podman run --rm -v "$PWD:/src:Z" -w /src almalinux:9 ci/build-release.sh   # writes dist/slides-md
 ```
 
 ## Layout
@@ -171,3 +180,7 @@ Both default to the LLVM 23 tools in `/opt/llvm-23/bin` (override with `CLANG_FO
 Naming: `snake_case` for functions, variables and namespaces; `CamelCase` for types.
 Clang builds (including Emscripten) also enable the
 [Safe Buffers](https://clang.llvm.org/docs/SafeBuffers.html) `-Wunsafe-buffer-usage*` warnings.
+
+## License
+
+[MIT](LICENSE)

@@ -133,6 +133,7 @@ else()
                     "-DCMAKE_TOOLCHAIN_FILE=$ENV{EMSDK}/upstream/emscripten/cmake/Modules/Platform/Emscripten.cmake"
                     -DCMAKE_BUILD_TYPE=Release
                     "-DSLIDES_MD_WARNINGS_AS_ERRORS=${SLIDES_MD_WARNINGS_AS_ERRORS}"
+                    "-DSLIDES_MD_ENABLE_WARNINGS=${SLIDES_MD_ENABLE_WARNINGS}"
                 BUILD_COMMAND ${CMAKE_COMMAND} --build <BINARY_DIR> --target slides_md_webgl2
                 INSTALL_COMMAND ""
                 BUILD_ALWAYS ON # its own build decides what is out of date
