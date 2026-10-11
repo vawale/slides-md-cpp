@@ -18,7 +18,9 @@ async function main() {
 
   const [module, markdown] = await Promise.all([
     createSlidesMd(),
-    fetch(deckUrl).then((r) => {
+    // Decks change all the time: always revalidate rather than let the browser
+    // reuse a heuristically cached copy (simple servers send no cache headers).
+    fetch(deckUrl, { cache: 'no-cache' }).then((r) => {
       if (!r.ok) throw new Error(`failed to load ${deckUrl}: ${r.status}`);
       return r.text();
     }),
