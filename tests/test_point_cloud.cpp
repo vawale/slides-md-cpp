@@ -3,10 +3,12 @@
 
 #include <doctest/doctest.h>
 
+#include <array>
 #include <bit>
 #include <cmath>
 #include <cstdint>
 #include <limits>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -190,4 +192,33 @@ TEST_CASE("pack writes the documented layout")
 TEST_CASE("pack_ply reports parse errors")
 {
     CHECK(slides_md::pack_ply("nope", 10).error() == "PLY header has no end_header");
+}
+
+TEST_CASE("unpack reads what pack writes and rejects bad input")
+{
+    slides_md::PointCloud cloud;
+    cloud.positions = { -1, 0, 0, 2, 4, 1 };
+    cloud.colors = { 1, 2, 3, 4, 5, 6 };
+    const auto packed = slides_md::pack(cloud);
+    const std::vector<std::uint8_t> bytes(packed.begin(), packed.end());
+
+    const auto view = slides_md::unpack(std::as_bytes(std::span{ bytes }));
+    REQUIRE(view.has_value());
+    CHECK(view->count == 2);
+    CHECK(view->min == std::array{ -1.0F, 0.0F, 0.0F });
+    CHECK(view->max == std::array{ 2.0F, 4.0F, 1.0F });
+    CHECK(view->positions.size() == 12);
+    CHECK(view->colors.size() == 6);
+    CHECK(std::to_integer<int>(view->colors.back()) == 6);
+
+    cloud.colors.clear();
+    const auto uncolored = slides_md::pack(cloud);
+    const std::vector<std::uint8_t> uncolored_bytes(uncolored.begin(), uncolored.end());
+    CHECK(slides_md::unpack(std::as_bytes(std::span{ uncolored_bytes }))->colors.empty());
+
+    const auto truncated = std::as_bytes(std::span{ bytes }).first(bytes.size() - 1);
+    CHECK(slides_md::unpack(truncated).error() == "packed point cloud is truncated");
+    auto wrong_magic = bytes;
+    wrong_magic[0] = 'X';
+    CHECK(slides_md::unpack(std::as_bytes(std::span{ wrong_magic })).error() == "not a packed point cloud");
 }

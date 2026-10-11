@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Runs clang-tidy over all C++ sources using the native-release compile database.
+# Runs clang-tidy over all C++ sources using the native-release compile database,
+# then over the Emscripten-only sources (src/render/webgl2, src/wasm) using the
+# wasm-release one, if that preset has been configured and em++ is on PATH.
 #   ./tidy.sh         check
 #   ./tidy.sh --fix   apply suggested fixes
 set -euo pipefail
@@ -23,3 +25,21 @@ fi
     -quiet \
     "${fix_args[@]}" \
     "$PWD/(src|tests)/.*\.cpp$"
+
+WASM_BUILD_DIR="build/wasm"
+if [[ -f "$WASM_BUILD_DIR/compile_commands.json" ]] && command -v em++ >/dev/null; then
+    # clang-tidy needs the target, sysroot and include flags em++ adds implicitly.
+    wasm_args=()
+    for flag in $(em++ --cflags); do
+        wasm_args+=("-extra-arg=$flag")
+    done
+    "$LLVM_BIN/run-clang-tidy" \
+        -clang-tidy-binary "$LLVM_BIN/clang-tidy" \
+        -p "$WASM_BUILD_DIR" \
+        -quiet \
+        "${wasm_args[@]}" \
+        "${fix_args[@]}" \
+        "$PWD/src/(render/webgl2|wasm)/.*\.cpp$"
+else
+    echo "Skipping Emscripten sources: configure the wasm-release preset and source emsdk_env.sh"
+fi

@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <expected>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -49,6 +50,18 @@ namespace slides_md
     inline constexpr std::size_t packed_header_size = 40;
 
     [[nodiscard]] std::string pack(const PointCloud &cloud);
+
+    // A validated view into packed bytes; the spans point into the input.
+    struct PackedCloudView
+    {
+        std::uint32_t count = 0;
+        std::array<float, 3> min{};
+        std::array<float, 3> max{};
+        std::span<const std::byte> positions; // 6 bytes per point (uint16 x, y, z)
+        std::span<const std::byte> colors;    // 3 bytes per point, or empty
+    };
+
+    [[nodiscard]] std::expected<PackedCloudView, std::string> unpack(std::span<const std::byte> bytes);
 
     // Default point budget for slides: enough detail, a few MB once packed.
     inline constexpr std::size_t default_max_points = 300'000;

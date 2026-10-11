@@ -14,7 +14,20 @@
   // installed by the WASM viewer (shell.js). CLI output embeds packed data, so
   // it does not need one.
   //   (bytes: Uint8Array, maxPoints?: number) => ArrayBuffer
-  const api = { widgets, resolveUrls, present, pointCloudLoader: null };
+  //
+  // Point clouds are drawn by one of several renderers (see `pointCloudRenderers`
+  // below), chosen per slide with a `renderer=` attribute, else `defaultRenderer`.
+  // `loadWebgl2Module` returns a promise of the C++ WebGL2 renderer's
+  // Emscripten module; pages that ship it install the loader.
+  const api = {
+    widgets,
+    resolveUrls,
+    present,
+    pointCloudLoader: null,
+    pointCloudRenderers: {},
+    defaultRenderer: 'threejs',
+    loadWebgl2Module: null,
+  };
 
   // Resolves relative image/link URLs against `baseUrl`, so a deck can live
   // in a subdirectory next to its images. Links open in a new tab.
@@ -92,16 +105,7 @@
     show(indexFromHash());
   }
 
-  // ---- Point clouds (three.js) ----------------------------------------------
-
-  // three.js is loaded on first use, through the page's import map, so decks
-  // without point clouds never download it.
-  let threePromise = null;
-  function loadThree() {
-    threePromise ??= Promise.all([import('three'), import('three/addons/controls/OrbitControls.js')]).then(
-      ([THREE, controls]) => ({ THREE, OrbitControls: controls.OrbitControls }));
-    return threePromise;
-  }
+  // ---- Point clouds: loading ------------------------------------------------
 
   // Decodes the packed format written by slides_md::pack() (point_cloud.hpp).
   // Returns null if the buffer is not packed (e.g. a raw PLY file).
@@ -119,7 +123,7 @@
     // Typed arrays use the platform byte order; every browser platform is little-endian.
     const positions = new Uint16Array(buffer, HEADER_SIZE, count * 3);
     const colors = hasColors ? new Uint8Array(buffer, HEADER_SIZE + count * 6, count * 3) : null;
-    return { count, min, max, positions, colors };
+    return { count, min, max, positions, colors, bytes: new Uint8Array(buffer) };
   }
 
   async function fetchPointCloud(el) {
@@ -135,8 +139,19 @@
     return decodePackedCloud(api.pointCloudLoader(new Uint8Array(buffer), Number.isNaN(maxPoints) ? undefined : maxPoints));
   }
 
+  // ---- Point clouds (three.js) ----------------------------------------------
+
+  // three.js is loaded on first use, through the page's import map, so decks
+  // without point clouds never download it.
+  let threePromise = null;
+  function loadThree() {
+    threePromise ??= Promise.all([import('three'), import('three/addons/controls/OrbitControls.js')]).then(
+      ([THREE, controls]) => ({ THREE, OrbitControls: controls.OrbitControls }));
+    return threePromise;
+  }
+
   // Builds a three.js scene for one widget; returns { dispose }.
-  function createPointCloudView({ THREE, OrbitControls }, el, cloud) {
+  function createThreeView({ THREE, OrbitControls }, el, cloud) {
     const background = el.dataset.background;
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: !background });
     renderer.setPixelRatio(devicePixelRatio);
@@ -218,6 +233,48 @@
     };
   }
 
+  // ---- Point clouds (C++ WebGL2, src/render/webgl2) -------------------------
+
+  let webgl2Promise = null;
+  function loadWebgl2() {
+    if (!api.loadWebgl2Module) {
+      return Promise.reject(new Error('the webgl2 renderer is not included in this page'));
+    }
+    webgl2Promise ??= api.loadWebgl2Module();
+    return webgl2Promise;
+  }
+
+  // The C++ view finds its canvas by CSS selector, so each one gets an id.
+  let canvasCount = 0;
+  function createWebgl2View(module, el, cloud) {
+    const canvas = document.createElement('canvas');
+    canvas.id = `slides-md-pointcloud-${++canvasCount}`;
+    el.append(canvas);
+    const view = new module.PointCloudView(`#${canvas.id}`, cloud.bytes, {
+      pointSize: Number.parseFloat(el.dataset.pointSize ?? '2'),
+      upIsNegativeY: el.dataset.up === '-y',
+      autoRotate: 'autoRotate' in el.dataset,
+      background: el.dataset.background ?? '',
+    });
+    const dispose = () => {
+      view.delete(); // stops its frame loop and frees its GL objects
+      canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();
+      canvas.remove();
+    };
+    const error = view.error();
+    if (error) {
+      dispose();
+      throw new Error(error);
+    }
+    return { dispose };
+  }
+
+  // Each renderer: load() resolves to whatever create(loaded, el, cloud) needs.
+  Object.assign(api.pointCloudRenderers, {
+    threejs: { load: loadThree, create: createThreeView },
+    webgl2: { load: loadWebgl2, create: createWebgl2View },
+  });
+
   const setStatus = (el, status, message = '') => {
     el.dataset.status = status;
     el.dataset.message = message;
@@ -230,10 +287,15 @@
       if (el.dataset.height) el.style.height = `${Number.parseFloat(el.dataset.height)}px`;
       setStatus(el, 'loading', 'Loading point cloud…');
       try {
+        const name = el.dataset.renderer ?? api.defaultRenderer;
+        const renderer = api.pointCloudRenderers[name];
+        if (!renderer) {
+          throw new Error(`unknown renderer "${name}" (available: ${Object.keys(api.pointCloudRenderers).join(', ')})`);
+        }
         el.cloudPromise ??= fetchPointCloud(el); // cached across visits to the slide
-        const [three, cloud] = await Promise.all([loadThree(), el.cloudPromise]);
+        const [loaded, cloud] = await Promise.all([renderer.load(), el.cloudPromise]);
         if (el.mountToken !== token) return; // the slide was left while loading
-        el.view = createPointCloudView(three, el, cloud);
+        el.view = renderer.create(loaded, el, cloud);
         setStatus(el, 'ready');
       } catch (error) {
         el.cloudPromise = null;

@@ -28,7 +28,7 @@ Working today:
   autolinks, lists (nested, tight/loose), blockquotes, GFM tables. Slides are separated by `---`.
 - Syntax highlighting with highlight.js, keyboard navigation, `#/n` slide URLs, scale-to-fit.
 - CLI: theme and scripts compiled into the binary; `--embed-images` inlines local images.
-- Point clouds from PLY files, rendered with three.js (see below).
+- Point clouds from PLY files, rendered with three.js or a C++ WebGL2 renderer (see below).
 
 Planned:
 
@@ -36,8 +36,9 @@ Planned:
   everything works, but code blocks are not colored.
 - **Live editing** in the web viewer: reload on save and an in-browser editor. Today the
   viewer re-renders the deck on each page load.
-- **C++ point cloud renderer** compiled to WASM (WebGL2, later WebGPU), replacing three.js
-  behind the same packed data format.
+- **C++ WebGL2 renderer in CLI output**: today it is only available in the web viewer.
+  The CLI will get `--renderer=threejs|webgl2` to choose what gets embedded.
+- **WebGPU renderer**, as a third choice behind the same packed data format.
 - Speaker notes, vertical slides, fragments.
 
 ## Point clouds
@@ -56,11 +57,19 @@ Planned:
 | `height` | Widget height in pixels (default 460) |
 | `background` | Background color, e.g. `#000` |
 | `auto-rotate` | Slowly orbit the cloud |
+| `renderer` | `threejs` (default) or `webgl2`; overrides the deck-wide choice |
 
-Drag to orbit, scroll to zoom, right-drag to pan. The C++ core parses, downsamples and packs
+Drag to orbit, scroll to zoom. To pan, right-drag (three.js), or shift-drag or middle-drag (webgl2).
+The C++ core parses, downsamples and packs
 the PLY into a compact format (16-bit positions, 8-bit colors). The CLI does this once and
-embeds the result in the HTML; the web viewer does it in the browser with WASM. three.js is
-loaded from a CDN, only when a point cloud slide is shown.
+embeds the result in the HTML; the web viewer does it in the browser with WASM.
+
+Renderers, all fed the same packed data:
+
+- `threejs`: three.js, loaded from a CDN when a point cloud slide is first shown.
+- `webgl2`: written in C++ (`src/render/`) against raw WebGL2 and compiled to a separate
+  ~100 KB WASM module (`slides_md_webgl2.js`), loaded on first use. It frames and orbits the
+  cloud like three.js. In the web viewer, `?renderer=webgl2` selects it for the whole deck.
 
 ## Command-line tool
 
@@ -87,6 +96,8 @@ cmake --preset release && cmake --build --preset release
 
 - `src/core/` — pure C++ library (slide splitting, parsing, HTML rendering). No Emscripten dependency.
 - `src/cli/` — the `slides-md` command-line tool.
+- `src/render/` — point cloud renderers: portable camera math (`orbit_camera`, tested natively)
+  and the Emscripten-only WebGL2 view in `src/render/webgl2/`.
 - `src/wasm/bindings.cpp` — embind bindings (`renderDeck(markdown) -> string[]`).
 - `web/` — `presenter.js` (navigation, scaling, highlight.js, widget registry, shared with the CLI),
   `shell.js` (WASM viewer loader) and the theme.
@@ -123,6 +134,7 @@ Open <http://localhost:8000/?deck=demo.md>. Navigate with arrow keys, space, Hom
 ```sh
 ./format.sh           # clang-format in place (./format.sh --check for CI)
 ./tidy.sh             # clang-tidy over src/ and tests/ (./tidy.sh --fix to apply fixes)
+                      # also checks the Emscripten-only sources if build/wasm is configured
 ```
 
 Both default to the LLVM 23 tools in `/opt/llvm-23/bin` (override with `CLANG_FORMAT` / `LLVM_BIN`).

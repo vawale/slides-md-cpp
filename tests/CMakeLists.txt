@@ -19,8 +19,9 @@ add_executable(slides_md_tests
     test_tables.cpp
     test_cli.cpp
     test_point_cloud.cpp
+    test_orbit_camera.cpp
 )
-target_link_libraries(slides_md_tests PRIVATE slides_md_cli_lib doctest::doctest)
+target_link_libraries(slides_md_tests PRIVATE slides_md_cli_lib slides_md_render doctest::doctest)
 slides_md_set_compiler_options(slides_md_tests)
 
 add_test(NAME slides_md_tests COMMAND slides_md_tests)

@@ -22,6 +22,11 @@ add_library(slides_md_core
 target_include_directories(slides_md_core PUBLIC src)
 slides_md_set_compiler_options(slides_md_core)
 
+# Renderer-independent math (camera, matrices), also built natively for tests.
+add_library(slides_md_render src/render/orbit_camera.cpp)
+target_link_libraries(slides_md_render PUBLIC slides_md_core)
+slides_md_set_compiler_options(slides_md_render)
+
 if(EMSCRIPTEN)
     add_executable(slides_md src/wasm/bindings.cpp)
     target_link_libraries(slides_md PRIVATE slides_md_core)
@@ -38,6 +43,32 @@ if(EMSCRIPTEN)
         SUFFIX ".js"
         RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/web"
     )
+
+    # C++ WebGL2 point cloud renderer, a separate module so that decks without
+    # point clouds, or using another renderer, never load it. SINGLE_FILE
+    # inlines the .wasm into the .js, so it can also be embedded in CLI output.
+    add_executable(slides_md_webgl2
+        src/render/webgl2/point_cloud_view.cpp
+        src/render/webgl2/bindings.cpp
+    )
+    target_link_libraries(slides_md_webgl2 PRIVATE slides_md_render)
+    slides_md_set_compiler_options(slides_md_webgl2)
+    target_link_options(slides_md_webgl2 PRIVATE
+        -lembind
+        -sMODULARIZE=1
+        -sEXPORT_ES6=1
+        -sEXPORT_NAME=createWebgl2Renderer
+        -sENVIRONMENT=web
+        -sALLOW_MEMORY_GROWTH=1
+        -sMIN_WEBGL_VERSION=2
+        -sMAX_WEBGL_VERSION=2
+        -sSINGLE_FILE=1
+    )
+    set_target_properties(slides_md_webgl2 PROPERTIES
+        SUFFIX ".js"
+        RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/web"
+    )
+
     # Copy the static web shell and example decks next to the generated module.
     # One rule per file, so editing only HTML/JS/CSS/markdown still updates build/.
     # CONFIGURE_DEPENDS re-globs on each build, picking up added or removed files.

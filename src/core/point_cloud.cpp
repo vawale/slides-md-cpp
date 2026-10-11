@@ -597,4 +597,52 @@ namespace slides_md
         return parse_ply(bytes).transform([&](const PointCloud &cloud) { return pack(downsample(cloud, max_points)); });
     }
 
+    std::expected<PackedCloudView, std::string> unpack(std::span<const std::byte> bytes)
+    {
+        if(bytes.size() < packed_header_size)
+        {
+            return std::unexpected("packed point cloud is truncated");
+        }
+        const auto read_u32 = [&](std::size_t offset) {
+            std::array<std::byte, 4> raw{};
+            std::ranges::copy(bytes.subspan(offset, 4), raw.begin());
+            std::uint32_t value = 0;
+            for(std::size_t i = 0; i < raw.size(); ++i)
+            {
+                value |= std::to_integer<std::uint32_t>(raw.at(i)) << (8U * i);
+            }
+            return value;
+        };
+        const auto read_f32 = [&](std::size_t offset) { return std::bit_cast<float>(read_u32(offset)); };
+
+        const auto magic = bytes.first(packed_magic.size());
+        if(!std::ranges::equal(magic, packed_magic, {}, {}, [](char c) { return static_cast<std::byte>(c); }))
+        {
+            return std::unexpected("not a packed point cloud");
+        }
+        if(read_u32(4) != packed_version)
+        {
+            // Plain concatenation: std::format would add ~280 KB to the WebGL2 renderer.
+            return std::unexpected("unsupported packed point cloud version " + std::to_string(read_u32(4)));
+        }
+
+        PackedCloudView view;
+        view.count = read_u32(8);
+        const bool has_colors = (read_u32(12) & 1U) != 0;
+        for(std::size_t axis = 0; axis < 3; ++axis)
+        {
+            view.min.at(axis) = read_f32(16 + 4 * axis);
+            view.max.at(axis) = read_f32(28 + 4 * axis);
+        }
+        const std::size_t position_size = std::size_t{ view.count } * 6;
+        const std::size_t color_size = has_colors ? std::size_t{ view.count } * 3 : 0;
+        if(bytes.size() - packed_header_size < position_size + color_size)
+        {
+            return std::unexpected("packed point cloud is truncated");
+        }
+        view.positions = bytes.subspan(packed_header_size, position_size);
+        view.colors = bytes.subspan(packed_header_size + position_size, color_size);
+        return view;
+    }
+
 } // namespace slides_md

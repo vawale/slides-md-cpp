@@ -31,6 +31,10 @@ async function main() {
     return result.data.buffer;
   };
 
+  // ?renderer=threejs|webgl2 picks the point cloud renderer for the whole deck.
+  slidesMd.defaultRenderer = params.get('renderer') ?? slidesMd.defaultRenderer;
+  slidesMd.loadWebgl2Module = () => import('./slides_md_webgl2.js').then((m) => m.default());
+
   const htmlSlides = toArray(module.renderDeck(markdown));
   // Build in an inert <template> so images don't start loading before their
   // URLs are resolved.
