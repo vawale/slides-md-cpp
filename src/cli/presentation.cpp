@@ -1,12 +1,30 @@
 #include "cli/presentation.hpp"
 
 #include "cli/assets.hpp"
+#include "cli/base64.hpp"
 #include "core/html_renderer.hpp"
 
+#include <algorithm>
 #include <format>
 
 namespace slides_md::cli
 {
+
+    bool
+    uses_renderer(std::span<const std::string> slides, std::string_view renderer, std::string_view default_renderer)
+    {
+        // Matches the attributes html_renderer writes for a pointcloud fence.
+        const auto explicit_choice = std::format("data-renderer=\"{}\"", renderer);
+        return std::ranges::any_of(slides, [&](const std::string &slide) {
+            if(slide.contains(explicit_choice))
+            {
+                return true;
+            }
+            // A point cloud without its own renderer= uses the default.
+            return renderer == default_renderer && slide.contains("data-kind=\"pointcloud\"")
+                   && !slide.contains("data-renderer=");
+        });
+    }
 
     std::string build_presentation(std::span<const std::string> slides, const PresentationOptions &options)
     {
@@ -47,6 +65,16 @@ namespace slides_md::cli
             html += "</section>\n";
         }
 
+        // A data: URL keeps the module's source opaque to the HTML parser and
+        // can be import()ed from a file:// page.
+        std::string webgl2_loader;
+        if(options.webgl2_module)
+        {
+            webgl2_loader = std::format(
+                "slidesMd.loadWebgl2Module = () => import('data:text/javascript;base64,{}').then((m) => m.default());\n",
+                base64_encode(*options.webgl2_module));
+        }
+
         html += std::format(
             R"(</div>
 </div>
@@ -54,13 +82,16 @@ namespace slides_md::cli
 <script>
 {}</script>
 <script>
-slidesMd.resolveUrls(document.getElementById('deck'), location.href);
+slidesMd.defaultRenderer = '{}';
+{}slidesMd.resolveUrls(document.getElementById('deck'), location.href);
 slidesMd.present();
 </script>
 </body>
 </html>
 )",
-            presenter_js());
+            presenter_js(),
+            options.renderer,
+            webgl2_loader);
         return html;
     }
 

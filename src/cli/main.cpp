@@ -13,10 +13,12 @@
 #include <fstream>
 #include <iostream>
 #include <iterator>
+#include <optional>
 #include <print>
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace
@@ -70,7 +72,22 @@ namespace
             std::println(stderr, "slides-md: warning: {}", warning);
         }
 
-        const auto html = slides_md::cli::build_presentation(slides, { .title = options.title });
+        // Only embed the WebGL2 module (~100 KB) when a point cloud uses it.
+        std::optional<std::string> webgl2_module;
+        if(slides_md::cli::uses_renderer(slides, "webgl2", options.renderer))
+        {
+            webgl2_module = slides_md::cli::webgl2_renderer_js();
+            if(!webgl2_module)
+            {
+                std::println(
+                    stderr,
+                    "slides-md: warning: this build has no webgl2 renderer; "
+                    "point clouds that ask for it will not be shown");
+            }
+        }
+        const auto html = slides_md::cli::build_presentation(
+            slides,
+            { .title = options.title, .renderer = options.renderer, .webgl2_module = std::move(webgl2_module) });
         if(options.output == "-")
         {
             std::cout << html;
@@ -107,7 +124,17 @@ int main(int argc, char **argv)
         }
         if(options->show_version)
         {
-            std::println("slides-md {} (web assets {})", version, slides_md::cli::web_assets_hash().substr(0, 12));
+            std::string renderers;
+            for(const auto name : slides_md::cli::available_renderers())
+            {
+                renderers += renderers.empty() ? "" : ", ";
+                renderers += name;
+            }
+            std::println(
+                "slides-md {} (web assets {}; point cloud renderers: {})",
+                version,
+                slides_md::cli::web_assets_hash().substr(0, 12),
+                renderers);
             return 0;
         }
         return run(*options);

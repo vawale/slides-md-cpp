@@ -1,3 +1,4 @@
+#include "cli/assets.hpp"
 #include "cli/base64.hpp"
 #include "cli/cli_options.hpp"
 #include "cli/embed_assets.hpp"
@@ -72,7 +73,8 @@ TEST_CASE("arguments: errors")
 TEST_CASE("presentation page wraps slides and inlines assets")
 {
     const std::vector<std::string> slides{ "<h1>One</h1>\n", "<p>Two</p>\n" };
-    const auto html = slides_md::cli::build_presentation(slides, { .title = "A & B" });
+    const auto html =
+        slides_md::cli::build_presentation(slides, { .title = "A & B", .renderer = "threejs", .webgl2_module = {} });
     CHECK(html.starts_with("<!doctype html>"));
     CHECK(html.contains("<title>A &amp; B</title>"));
     CHECK(html.contains("<section class=\"slide\">\n<h1>One</h1>\n</section>"));
@@ -80,6 +82,42 @@ TEST_CASE("presentation page wraps slides and inlines assets")
     CHECK(html.contains("globalThis.slidesMd"));        // presenter.js inlined
     CHECK(html.contains(".slide.present"));             // theme.css inlined
     CHECK_FALSE(html.contains("src=\"presenter.js\"")); // nothing loaded from disk
+    CHECK(html.contains("slidesMd.defaultRenderer = 'threejs';"));
+    CHECK_FALSE(html.contains("slidesMd.loadWebgl2Module ="));
+}
+
+TEST_CASE("arguments: renderer")
+{
+    const auto renderers = slides_md::cli::available_renderers();
+    CHECK(parse({ "deck.md" })->renderer == renderers.front());
+    CHECK(parse({ "deck.md", "--renderer", "threejs" })->renderer == "threejs");
+    CHECK(parse({ "deck.md", "-r", "vulkan" }).error().starts_with("unknown renderer 'vulkan'"));
+    // webgl2 is preferred whenever the build has it.
+    CHECK(slides_md::cli::webgl2_renderer_js().has_value() == (renderers.front() == "webgl2"));
+}
+
+TEST_CASE("presentation embeds the webgl2 module only when given")
+{
+    const std::vector<std::string> slides{ "<p>x</p>\n" };
+    const auto html = slides_md::cli::build_presentation(
+        slides, { .title = "t", .renderer = "webgl2", .webgl2_module = "export default 1;" });
+    CHECK(html.contains("slidesMd.defaultRenderer = 'webgl2';"));
+    CHECK(html.contains("import('data:text/javascript;base64,ZXhwb3J0IGRlZmF1bHQgMTs=')"));
+}
+
+TEST_CASE("uses_renderer looks at point cloud widgets")
+{
+    using slides_md::cli::uses_renderer;
+    const std::vector<std::string> plain{ "<p>pointcloud</p>" };
+    const std::vector<std::string> cloud{ R"(<div class="widget" data-kind="pointcloud" data-src="a"></div>)" };
+    const std::vector<std::string> pinned{
+        R"(<div class="widget" data-kind="pointcloud" data-renderer="threejs"></div>)",
+    };
+    CHECK_FALSE(uses_renderer(plain, "webgl2", "webgl2"));
+    CHECK(uses_renderer(cloud, "webgl2", "webgl2"));
+    CHECK_FALSE(uses_renderer(cloud, "webgl2", "threejs"));
+    CHECK_FALSE(uses_renderer(pinned, "webgl2", "webgl2"));
+    CHECK(uses_renderer(pinned, "threejs", "webgl2"));
 }
 
 TEST_CASE("embed_assets inlines local images and leaves remote URLs")

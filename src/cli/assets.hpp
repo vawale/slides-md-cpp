@@ -1,5 +1,7 @@
 #pragma once
 
+#include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 
@@ -10,6 +12,14 @@ namespace slides_md::cli
     // files next to it.
     [[nodiscard]] std::string theme_css();
     [[nodiscard]] std::string presenter_js();
+
+    // The C++ WebGL2 point cloud renderer (an ES module with the .wasm inlined),
+    // if this build includes it (CMake: SLIDES_MD_CLI_RENDERERS).
+    [[nodiscard]] std::optional<std::string> webgl2_renderer_js();
+
+    // Point cloud renderers this build can put in a presentation, the
+    // preferred one first.
+    [[nodiscard]] std::span<const std::string_view> available_renderers();
 
     // SHA-256 of the embedded files (see cmake/WebAssetsHash.cmake).
     [[nodiscard]] std::string_view web_assets_hash();

@@ -36,8 +36,6 @@ Planned:
   everything works, but code blocks are not colored.
 - **Live editing** in the web viewer: reload on save and an in-browser editor. Today the
   viewer re-renders the deck on each page load.
-- **C++ WebGL2 renderer in CLI output**: today it is only available in the web viewer.
-  The CLI will get `--renderer=threejs|webgl2` to choose what gets embedded.
 - **WebGPU renderer**, as a third choice behind the same packed data format.
 - Speaker notes, vertical slides, fragments.
 
@@ -57,7 +55,7 @@ Planned:
 | `height` | Widget height in pixels (default 460) |
 | `background` | Background color, e.g. `#000` |
 | `auto-rotate` | Slowly orbit the cloud |
-| `renderer` | `threejs` (default) or `webgl2`; overrides the deck-wide choice |
+| `renderer` | `webgl2` (default) or `threejs`; overrides the deck-wide choice |
 
 Drag to orbit, scroll to zoom. To pan, right-drag (three.js), or shift-drag or middle-drag (webgl2).
 The C++ core parses, downsamples and packs
@@ -66,10 +64,13 @@ embeds the result in the HTML; the web viewer does it in the browser with WASM.
 
 Renderers, all fed the same packed data:
 
+- `webgl2` (default): written in C++ (`src/render/`) against raw WebGL2 and compiled to a
+  separate ~100 KB WASM module (`slides_md_webgl2.js`), loaded on first use. It frames and
+  orbits the cloud like three.js. The CLI embeds it in the HTML, so it works offline.
 - `threejs`: three.js, loaded from a CDN when a point cloud slide is first shown.
-- `webgl2`: written in C++ (`src/render/`) against raw WebGL2 and compiled to a separate
-  ~100 KB WASM module (`slides_md_webgl2.js`), loaded on first use. It frames and orbits the
-  cloud like three.js. In the web viewer, `?renderer=webgl2` selects it for the whole deck.
+
+The deck-wide default is `slides-md --renderer <name>` for the CLI, and `?renderer=<name>`
+in the web viewer's URL.
 
 ## Command-line tool
 
@@ -81,9 +82,19 @@ files, and the output opens straight from disk:
 slides-md talk.md                     # writes talk.html
 slides-md talk.md --embed-images      # also inlines local images as data: URIs
 slides-md talk.md -o - --title "Talk" # write to stdout
+slides-md talk.md --renderer threejs  # draw point clouds with three.js instead of webgl2
 ```
 
-Only highlight.js is loaded from a CDN, for code highlighting.
+Only highlight.js (and three.js, if a point cloud uses it) is loaded from a CDN. The WebGL2
+renderer module is embedded only when a point cloud uses it; `slides-md --version` lists the
+renderers a binary has.
+
+The CLI's renderers are chosen at build time with `SLIDES_MD_CLI_RENDERERS` (default
+`threejs;webgl2`). `webgl2` is a WASM module embedded in the native binary, so the native
+configure needs Emscripten: it builds that module itself in a nested build
+(`build/<preset>/webgl2/`) using `$EMSDK`. Alternatives: pass a prebuilt one with
+`-DSLIDES_MD_WEBGL2_JS=build/wasm/web/slides_md_webgl2.js`, or leave it out with
+`-DSLIDES_MD_CLI_RENDERERS=threejs`.
 
 Build a distributable binary (no sanitizers, static libstdc++; on Fedora this needs
 `libstdc++-static`):
@@ -105,9 +116,11 @@ cmake --preset release && cmake --build --preset release
 
 ## Native build and tests
 
-Warnings as errors, `-g` debug symbols, and ASAN/UBSan enabled:
+Warnings as errors, `-g` debug symbols, and ASAN/UBSan enabled. Source `emsdk_env.sh` first
+for the CLI's webgl2 renderer (see above):
 
 ```sh
+source ~/emsdk/emsdk_env.sh
 cmake --preset native-release
 cmake --build --preset native-release
 ctest --preset native-release

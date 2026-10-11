@@ -2,6 +2,7 @@
 
 #include "web_assets_hash.hpp"
 
+#include <array>
 #include <string>
 
 namespace slides_md::cli
@@ -22,6 +23,13 @@ namespace slides_md::cli
         constexpr unsigned char presenter_js_data[] = {
 #embed "../../web/presenter.js"
         };
+
+#if SLIDES_MD_WITH_WEBGL2
+        // Found through --embed-dir: it is a build output, not a source file.
+        constexpr unsigned char webgl2_renderer_js_data[] = {
+#    embed "slides_md_webgl2.js"
+        };
+#endif
 
 #ifdef __clang__
 #    pragma clang diagnostic pop
@@ -49,6 +57,25 @@ namespace slides_md::cli
     std::string presenter_js()
     {
         return to_string(presenter_js_data);
+    }
+
+    std::optional<std::string> webgl2_renderer_js()
+    {
+#if SLIDES_MD_WITH_WEBGL2
+        return to_string(webgl2_renderer_js_data);
+#else
+        return std::nullopt;
+#endif
+    }
+
+    std::span<const std::string_view> available_renderers()
+    {
+#if SLIDES_MD_WITH_WEBGL2
+        static constexpr std::array<std::string_view, 2> renderers{ "webgl2", "threejs" };
+#else
+        static constexpr std::array<std::string_view, 1> renderers{ "threejs" };
+#endif
+        return renderers;
     }
 
     std::string_view web_assets_hash()

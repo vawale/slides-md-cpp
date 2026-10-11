@@ -1,23 +1,47 @@
 #include "cli/cli_options.hpp"
 
+#include "cli/assets.hpp"
+
+#include <algorithm>
 #include <format>
 
 namespace slides_md::cli
 {
 
+    namespace
+    {
+
+        std::string renderer_list()
+        {
+            std::string list;
+            for(const auto name : available_renderers())
+            {
+                list += list.empty() ? "" : ", ";
+                list += name;
+            }
+            return list;
+        }
+
+    } // namespace
+
     std::string usage()
     {
-        return "Usage: slides-md [options] <deck.md>\n"
-               "\n"
-               "Converts a markdown deck into a single self-contained HTML presentation.\n"
-               "Slides are separated by lines containing only '---'.\n"
-               "\n"
-               "Options:\n"
-               "  -o, --output <file>  Output file (default: <deck>.html, '-' for stdout)\n"
-               "  -t, --title <text>   Page title (default: deck file name)\n"
-               "      --embed-images   Inline local images as data: URIs\n"
-               "  -h, --help           Show this help\n"
-               "      --version        Show the version\n";
+        return std::format(
+            "Usage: slides-md [options] <deck.md>\n"
+            "\n"
+            "Converts a markdown deck into a single self-contained HTML presentation.\n"
+            "Slides are separated by lines containing only '---'.\n"
+            "\n"
+            "Options:\n"
+            "  -o, --output <file>  Output file (default: <deck>.html, '-' for stdout)\n"
+            "  -t, --title <text>   Page title (default: deck file name)\n"
+            "      --embed-images   Inline local images as data: URIs\n"
+            "  -r, --renderer <name>\n"
+            "                       Point cloud renderer: {} (default: {})\n"
+            "  -h, --help           Show this help\n"
+            "      --version        Show the version\n",
+            renderer_list(),
+            available_renderers().front());
     }
 
     std::expected<CliOptions, std::string> parse_arguments(std::span<const std::string_view> args)
@@ -45,6 +69,21 @@ namespace slides_md::cli
             else if(arg == "--embed-images")
             {
                 options.embed_images = true;
+            }
+            else if(arg == "-r" || arg == "--renderer")
+            {
+                const auto name = value();
+                if(!name)
+                {
+                    return std::unexpected{ name.error() };
+                }
+                if(!std::ranges::contains(available_renderers(), *name))
+                {
+                    return std::unexpected{
+                        std::format("unknown renderer '{}' (this build has: {})", *name, renderer_list())
+                    };
+                }
+                options.renderer = *name;
             }
             else if(arg == "-o" || arg == "--output" || arg == "-t" || arg == "--title")
             {
@@ -87,6 +126,10 @@ namespace slides_md::cli
         if(options.output.empty())
         {
             options.output = std::filesystem::path{ options.input }.replace_extension(".html");
+        }
+        if(options.renderer.empty())
+        {
+            options.renderer = available_renderers().front();
         }
         if(options.title.empty())
         {

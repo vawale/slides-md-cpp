@@ -25,7 +25,7 @@
     present,
     pointCloudLoader: null,
     pointCloudRenderers: {},
-    defaultRenderer: 'threejs',
+    defaultRenderer: 'webgl2',
     loadWebgl2Module: null,
   };
 

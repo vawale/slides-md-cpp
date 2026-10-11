@@ -105,6 +105,42 @@ else()
         "${CMAKE_CURRENT_SOURCE_DIR}/web/theme.css"
         "${CMAKE_CURRENT_SOURCE_DIR}/web/presenter.js"
     )
+
+    # Point cloud renderers built into the CLI. three.js is loaded from a CDN
+    # by the generated page, so it costs nothing here; webgl2 embeds the C++
+    # renderer compiled with Emscripten, which this native build runs as a
+    # nested build of this project (or takes prebuilt, see SLIDES_MD_WEBGL2_JS).
+    set(SLIDES_MD_CLI_RENDERERS "threejs;webgl2" CACHE STRING
+        "Point cloud renderers built into slides-md (threejs, webgl2)")
+    set(SLIDES_MD_WEBGL2_JS "" CACHE FILEPATH
+        "Prebuilt slides_md_webgl2.js to embed; empty builds it with Emscripten ($EMSDK)")
+    if("webgl2" IN_LIST SLIDES_MD_CLI_RENDERERS)
+        if(SLIDES_MD_WEBGL2_JS)
+            set(webgl2_js "${SLIDES_MD_WEBGL2_JS}")
+        else()
+            if(NOT DEFINED ENV{EMSDK})
+                message(FATAL_ERROR
+                    "The webgl2 renderer needs Emscripten: source emsdk_env.sh, pass a prebuilt "
+                    "-DSLIDES_MD_WEBGL2_JS=<path>, or build without it: -DSLIDES_MD_CLI_RENDERERS=threejs")
+            endif()
+            include(ExternalProject)
+            set(webgl2_build_dir "${CMAKE_BINARY_DIR}/webgl2")
+            set(webgl2_js "${webgl2_build_dir}/web/slides_md_webgl2.js")
+            ExternalProject_Add(slides_md_webgl2_build
+                SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}"
+                BINARY_DIR "${webgl2_build_dir}"
+                CMAKE_ARGS
+                    "-DCMAKE_TOOLCHAIN_FILE=$ENV{EMSDK}/upstream/emscripten/cmake/Modules/Platform/Emscripten.cmake"
+                    -DCMAKE_BUILD_TYPE=Release
+                    "-DSLIDES_MD_WARNINGS_AS_ERRORS=${SLIDES_MD_WARNINGS_AS_ERRORS}"
+                BUILD_COMMAND ${CMAKE_COMMAND} --build <BINARY_DIR> --target slides_md_webgl2
+                INSTALL_COMMAND ""
+                BUILD_ALWAYS ON # its own build decides what is out of date
+                BUILD_BYPRODUCTS "${webgl2_js}"
+            )
+        endif()
+        list(APPEND embedded_web_assets "${webgl2_js}")
+    endif()
     set_source_files_properties(src/cli/assets.cpp PROPERTIES OBJECT_DEPENDS "${embedded_web_assets}")
 
     # Content hash of the embedded files, compiled into assets.cpp so that
@@ -120,6 +156,14 @@ else()
         VERBATIM
     )
     target_sources(slides_md_cli_lib PRIVATE "${web_assets_hash_header}")
+    if(webgl2_js)
+        cmake_path(GET webgl2_js PARENT_PATH webgl2_dir)
+        target_compile_definitions(slides_md_cli_lib PRIVATE SLIDES_MD_WITH_WEBGL2=1)
+        target_compile_options(slides_md_cli_lib PRIVATE "--embed-dir=${webgl2_dir}")
+        if(TARGET slides_md_webgl2_build)
+            add_dependencies(slides_md_cli_lib slides_md_webgl2_build)
+        endif()
+    endif()
     target_include_directories(slides_md_cli_lib PRIVATE "${CMAKE_BINARY_DIR}/generated")
 
     add_executable(slides-md src/cli/main.cpp)

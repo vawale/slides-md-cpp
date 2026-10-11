@@ -15,6 +15,7 @@ namespace slides_md::cli
         std::filesystem::path input;
         std::filesystem::path output; // "-" writes to stdout
         std::string title;
+        std::string renderer; // point cloud renderer; defaults to the build's preferred one
         bool embed_images = false;
         bool show_help = false;
         bool show_version = false;
