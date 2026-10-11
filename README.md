@@ -35,8 +35,6 @@ Planned:
 
 - **Fully offline CLI output**: highlight.js is still loaded from a CDN. Without a network
   everything works, but code blocks are not colored.
-- **Live editing** in the web viewer: reload on save and an in-browser editor. Today the
-  viewer re-renders the deck on each page load.
 - **WebGPU renderer**, as a third choice behind the same packed data format.
 - Vertical slides, fragments.
 
