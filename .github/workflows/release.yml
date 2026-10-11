@@ -14,10 +14,10 @@ jobs:
     # distributions; GCC 15 comes from gcc-toolset-15 (see the script).
     container: almalinux:9
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build and test
         run: ci/build-release.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: slides-md-linux-x86_64-${{ github.ref_name }}
           path: |
