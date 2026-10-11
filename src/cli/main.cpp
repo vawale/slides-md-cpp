@@ -62,10 +62,11 @@ namespace
         std::vector<std::string> slides;
         for(const auto slide_markdown : slides_md::split_slides(markdown))
         {
-            auto document = slides_md::parse_document(slide_markdown);
+            const auto [content, notes] = slides_md::split_notes(slide_markdown);
+            auto document = slides_md::parse_document(content);
             slides_md::cli::embed_assets(
                 document, options.input.parent_path(), { .images = options.embed_images }, warnings);
-            slides.push_back(slides_md::render_html(document));
+            slides.push_back(slides_md::render_html(document) + slides_md::render_notes(notes));
         }
         for(const auto &warning : warnings)
         {

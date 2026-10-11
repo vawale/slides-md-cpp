@@ -27,6 +27,7 @@ Working today:
 - Markdown: headings, paragraphs, emphasis, code spans, fenced code blocks, links, images,
   autolinks, lists (nested, tight/loose), blockquotes, GFM tables. Slides are separated by `---`.
 - Syntax highlighting with highlight.js, keyboard navigation, `#/n` slide URLs, scale-to-fit.
+- Speaker notes and a speaker view (see below).
 - CLI: theme and scripts compiled into the binary; `--embed-images` inlines local images.
 - Point clouds from PLY files, rendered with three.js or a C++ WebGL2 renderer (see below).
 
@@ -37,7 +38,25 @@ Planned:
 - **Live editing** in the web viewer: reload on save and an in-browser editor. Today the
   viewer re-renders the deck on each page load.
 - **WebGPU renderer**, as a third choice behind the same packed data format.
-- Speaker notes, vertical slides, fragments.
+- Vertical slides, fragments.
+
+## Speaker notes
+
+As in reveal.js, a `Note:` line starts the slide's speaker notes, which run to the end of
+the slide and are never shown on it:
+
+```md
+## Results
+
+- 3× faster
+
+Note:
+Mention that this is on the **laptop** GPU.
+```
+
+Press **S** to open the speaker view: current and next slide, the notes, a timer (click to
+restart) and the clock. Navigating in either window moves both. It works the same in the web
+viewer and in CLI output opened from disk. Allow popups if the browser blocks it.
 
 ## Point clouds
 

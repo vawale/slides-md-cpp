@@ -112,5 +112,8 @@ th:not([align]) { text-align: left; } /* browsers center <th> by default */
 
 .error { color: #ff6b6b; white-space: pre-wrap; }
 
+/* Speaker notes are only shown in the speaker view (press S). */
+.slide aside.notes { display: none; }
+
 .progress { position: fixed; left: 0; right: 0; bottom: 0; height: 4px; }
 .progress-bar { height: 100%; width: 0; background: var(--accent); transition: width 0.3s ease; }

@@ -72,6 +72,7 @@
       forEachWidget(slides[current], 'mount');
       progressEl.style.width = `${((current + 1) / slides.length) * 100}%`;
       history.replaceState(null, '', `#/${current + 1}`);
+      speaker?.update(current);
     };
 
     const indexFromHash = () => {
@@ -84,6 +85,25 @@
       deckEl.style.transform = `translate(-50%, -50%) scale(${factor})`;
     };
 
+    // Speaker view: a popup with the current and next slide, notes and timers.
+    // This window writes the popup's DOM directly (rather than loading a page
+    // in it), so it also works for decks opened from file://.
+    let speaker = null;
+    const openSpeakerView = () => {
+      if (speaker && !speaker.win.closed) {
+        speaker.win.focus();
+        return;
+      }
+      const win = open('', 'slides-md-speaker', 'width=1200,height=750');
+      if (!win) {
+        console.warn('slides-md: the speaker view popup was blocked');
+        return;
+      }
+      speaker = createSpeakerView(win, slides, onKey);
+      speaker.update(current);
+    };
+    addEventListener('pagehide', () => speaker?.win.close());
+
     const onKey = (event) => {
       switch (event.key) {
         case 'ArrowRight': case 'ArrowDown': case 'PageDown': case ' ': case 'l': case 'j':
@@ -92,6 +112,7 @@
           show(current - 1); break;
         case 'Home': show(0); break;
         case 'End': show(slides.length - 1); break;
+        case 's': case 'S': openSpeakerView(); break;
         default: return;
       }
       event.preventDefault();
@@ -103,6 +124,111 @@
     addEventListener('keydown', onKey);
     addEventListener('hashchange', () => show(indexFromHash()));
     show(indexFromHash());
+  }
+
+  // ---- Speaker view ---------------------------------------------------------
+
+  const SPEAKER_STYLE = `
+    body { margin: 0; padding: 16px; height: 100vh; overflow: hidden; box-sizing: border-box;
+           display: grid; gap: 16px; grid-template: auto 1fr / 3fr 2fr;
+           grid-template-areas: "bar bar" "current side"; }
+    .bar { grid-area: bar; display: flex; gap: 32px; align-items: baseline; font-size: 24px; }
+    .bar .timer { font-family: var(--mono); font-size: 32px; color: var(--accent); cursor: pointer; }
+    .bar .hint { margin-left: auto; font-size: 14px; color: var(--muted); }
+    .current { grid-area: current; }
+    .side { grid-area: side; display: flex; flex-direction: column; gap: 16px; min-height: 0; }
+    .label { font-size: 14px; color: var(--muted); text-transform: uppercase; margin-bottom: 6px; }
+    .frame { position: relative; overflow: hidden; border: 1px solid #333; border-radius: 6px;
+             aspect-ratio: 16 / 9; background: var(--bg); }
+    .frame > .stage { position: absolute; top: 0; left: 0; width: 1280px; height: 720px;
+                      transform-origin: top left; }
+    .frame .slide { transition: none; }
+    .notes { flex: 1; overflow-y: auto; font-size: 22px; line-height: 1.45; }
+    .notes:empty::before { content: "No notes for this slide."; color: var(--muted); }`;
+
+  // Builds the speaker view in `win`; returns { win, update(index) }.
+  function createSpeakerView(win, slides, onKey) {
+    const doc = win.document;
+    doc.title = `Speaker view — ${document.title}`;
+    // Same styles as the deck (highlight.js theme included); hrefs are made
+    // absolute because the popup's own URL is about:blank.
+    for (const node of document.querySelectorAll('link[rel="stylesheet"], style')) {
+      const copy = doc.importNode(node, true);
+      if (node.href) copy.href = node.href;
+      doc.head.append(copy);
+    }
+    const style = doc.createElement('style');
+    style.textContent = SPEAKER_STYLE;
+    doc.head.append(style);
+
+    doc.body.innerHTML = `
+      <div class="bar">
+        <span class="position"></span>
+        <span class="timer" title="Click to restart">0:00:00</span>
+        <span class="clock"></span>
+        <span class="hint">←/→ navigate here too · click the timer to restart</span>
+      </div>
+      <div class="current"><div class="label">Current</div><div class="frame"><div class="stage"></div></div></div>
+      <div class="side">
+        <div><div class="label">Next</div><div class="frame"><div class="stage"></div></div></div>
+        <div class="label">Notes</div>
+        <div class="notes"></div>
+      </div>`;
+    const [currentStage, nextStage] = doc.querySelectorAll('.stage');
+    const notesEl = doc.querySelector('.notes');
+    const positionEl = doc.querySelector('.position');
+    const timerEl = doc.querySelector('.timer');
+    const clockEl = doc.querySelector('.clock');
+
+    // Static copy of a slide: notes removed, interactive widgets left empty.
+    const preview = (slide) => {
+      if (!slide) return [];
+      const copy = doc.importNode(slide, true);
+      copy.className = 'slide present';
+      copy.querySelector('aside.notes')?.remove();
+      for (const widget of copy.querySelectorAll('.widget')) {
+        widget.replaceChildren();
+        widget.dataset.status = 'loading';
+        widget.dataset.message = '(interactive on the main screen)';
+      }
+      return [copy];
+    };
+
+    const fit = () => {
+      for (const stage of [currentStage, nextStage]) {
+        stage.style.transform = `scale(${stage.parentElement.clientWidth / 1280})`;
+      }
+    };
+    win.addEventListener('resize', fit);
+    win.addEventListener('keydown', onKey);
+
+    let start = Date.now();
+    timerEl.addEventListener('click', () => { start = Date.now(); });
+    const pad = (n) => String(n).padStart(2, '0');
+    const tick = () => {
+      if (win.closed) {
+        clearInterval(timer);
+        return;
+      }
+      const seconds = Math.floor((Date.now() - start) / 1000);
+      timerEl.textContent = `${Math.floor(seconds / 3600)}:${pad(Math.floor(seconds / 60) % 60)}:${pad(seconds % 60)}`;
+      clockEl.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    };
+    const timer = setInterval(tick, 1000);
+    tick();
+
+    return {
+      win,
+      update(index) {
+        if (win.closed) return;
+        currentStage.replaceChildren(...preview(slides[index]));
+        nextStage.replaceChildren(...preview(slides[index + 1]));
+        const notes = slides[index].querySelector('aside.notes');
+        notesEl.replaceChildren(...(notes ? [...notes.childNodes].map((n) => doc.importNode(n, true)) : []));
+        positionEl.textContent = `Slide ${index + 1} / ${slides.length}`;
+        fit();
+      },
+    };
   }
 
   // ---- Point clouds: loading ------------------------------------------------

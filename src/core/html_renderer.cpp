@@ -256,7 +256,17 @@ namespace slides_md
 
     std::string render_slide(std::string_view slide_markdown)
     {
-        return render_html(parse_document(slide_markdown));
+        const auto [content, notes] = split_notes(slide_markdown);
+        return render_html(parse_document(content)) + render_notes(notes);
+    }
+
+    std::string render_notes(std::string_view notes_markdown)
+    {
+        if(notes_markdown.find_first_not_of(" \t\r\n") == std::string_view::npos)
+        {
+            return {};
+        }
+        return "<aside class=\"notes\">\n" + render_html(parse_document(notes_markdown)) + "</aside>\n";
     }
 
     std::vector<std::string> render_deck(std::string_view deck_markdown)

@@ -2,6 +2,10 @@
 
 Markdown slides rendered by **C++23** compiled to *WebAssembly*.
 
+Note:
+These are speaker notes: press **S** to open the speaker view. Notes start at a
+`Note:` line and run to the end of the slide; they are never shown on the slide.
+
 ---
 
 ## Inline formatting
@@ -66,8 +70,12 @@ int main() {
 ```pointcloud src="scan.ply" up=-y point-size=3 height=500
 ```
 
+Note:
+- Drag to orbit, scroll to zoom
+- Drawn by the C++ WebGL2 renderer
+
 ---
 
 ## The end
 
-Press ← / → to navigate.
+Press ← / → to navigate, S for the speaker view.

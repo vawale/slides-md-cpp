@@ -15,7 +15,11 @@ namespace slides_md
     // Renders a parsed document to an HTML fragment, one block per line.
     [[nodiscard]] std::string render_html(const Document &document);
 
-    // Parses and renders a single slide's markdown.
+    // Renders speaker notes markdown as <aside class="notes">, which the
+    // presenter hides and shows in the speaker view. Empty if there are none.
+    [[nodiscard]] std::string render_notes(std::string_view notes_markdown);
+
+    // Parses and renders a single slide's markdown, including its notes.
     [[nodiscard]] std::string render_slide(std::string_view slide_markdown);
 
     // Splits a deck into slides and renders each one.

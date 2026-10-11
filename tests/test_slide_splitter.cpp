@@ -40,3 +40,21 @@ TEST_CASE("empty deck has no slides")
 {
     CHECK(split_slides("").empty());
 }
+
+TEST_CASE("split_notes separates speaker notes")
+{
+    using slides_md::split_notes;
+    const auto parts = split_notes("# Title\n\nBody\n\nNote: Say **this**\nand that\n");
+    CHECK(parts.content == "# Title\n\nBody\n\n");
+    CHECK(parts.notes == "Say **this**\nand that\n");
+
+    CHECK(split_notes("A\nnotes:\n- one\n").notes == "\n- one\n");
+    CHECK(split_notes("A\n   NOTE: x").notes == "x");
+    CHECK(split_notes("A\n").notes.empty());
+    CHECK(split_notes("A\n").content == "A\n");
+    // Not a marker: inside code, indented code, or mid-line.
+    CHECK(split_notes("```\nNote: code\n```\n").notes.empty());
+    CHECK(split_notes("    Note: code\n").notes.empty());
+    CHECK(split_notes("A Note: inline\n").notes.empty());
+    CHECK(split_notes("Notebook: no\n").notes.empty());
+}

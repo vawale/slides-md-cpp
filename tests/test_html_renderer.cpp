@@ -14,3 +14,11 @@ TEST_CASE("render_deck renders one fragment per slide")
     CHECK(html[0] == "<h1>a &lt; b</h1>\n");
     CHECK(html[1] == "<p>c</p>\n");
 }
+
+TEST_CASE("speaker notes render as a hidden aside after the slide")
+{
+    CHECK(
+        slides_md::render_slide("# T\n\nNote: *hi*\n")
+        == "<h1>T</h1>\n<aside class=\"notes\">\n<p><em>hi</em></p>\n</aside>\n");
+    CHECK(slides_md::render_slide("# T\nNote:\n\n") == "<h1>T</h1>\n");
+}
