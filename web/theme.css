@@ -83,6 +83,8 @@ blockquote {
   font-style: italic;
 }
 blockquote p { margin: 0.3em 0; }
+/* Emphasis inside italic text is set upright so it still stands out. */
+blockquote em { font-style: normal; }
 
 table { border-collapse: collapse; margin: 0.5em auto; font-size: 0.8em; }
 th, td { padding: 0.3em 0.8em; border-bottom: 1px solid #444; }
