@@ -14,9 +14,13 @@ ctest --preset native-release
 
 - **Check the compiler first.** The code needs GCC 15 or a recent clang (C++26 `#embed`;
   the clang preset uses new `-Wunsafe-buffer-usage-*` flags). GCC 14 and clang 19 fail with
-  errors that look unrelated to your change. If the host toolchain is too old, build with
-  `ci/build-release.sh` in an `almalinux:9` container (see BUILDING.md), from a copy of the
-  source without a host-configured `build/` directory.
+  errors that look unrelated to your change. If the host toolchain is too old, run the CI
+  checks in a container instead, from a copy of the source without a host-configured
+  `build/` directory:
+  `podman run --rm -v "$PWD:/src:Z" -w /src fedora:45 ci/check.sh clang` (or `gcc`).
+- CI (`.github/workflows/check.yml`) runs exactly `ci/check.sh` for clang and GCC: build
+  with warnings as errors, tests, `./format.sh --check` and `./tidy.sh` (findings are
+  errors). Run it before calling a change done.
 - Rebuild after changing anything in `web/`. `theme.css` and `presenter.js` are compiled
   into the CLI binary, so the CLI keeps serving the old files until it is rebuilt.
 - Tests are doctest, in `tests/test_<area>.cpp`, one binary (`slides_md_tests`). Run a

@@ -10,7 +10,13 @@
   (`source /path/to/emsdk/emsdk_env.sh`)
 - Sanitizer runtimes for the development presets (`libasan`, `libubsan` for GCC)
 
-No suitable compiler? Build in a container instead (see [Release binary](#release-binary)).
+No suitable compiler? Run the CI checks (build, tests, format, clang-tidy) in a Fedora 45
+container, which has clang 23 and GCC 16. Use a clean checkout, without a host-configured
+`build/` directory:
+
+```sh
+podman run --rm -v "$PWD:/src:Z" -w /src fedora:45 ci/check.sh clang   # or gcc
+```
 
 ## Development build and tests
 

@@ -1,0 +1,30 @@
+# Builds with all warnings as errors and ASAN/UBSan and runs the tests, with
+# clang and GCC; the clang job also checks formatting and runs clang-tidy.
+# Fedora 45 provides clang 23 and GCC 16 (see ci/check.sh).
+name: check
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler: [clang, gcc]
+    name: ${{ matrix.compiler }}
+    runs-on: ubuntu-latest
+    container: fedora:45
+    steps:
+      # Without git in the container, checkout downloads a tarball with no .git,
+      # and format.sh lists files with git.
+      - name: Install git
+        run: dnf -y -q install git
+      - uses: actions/checkout@v7
+      - name: Build, test and lint
+        run: ci/check.sh ${{ matrix.compiler }}
