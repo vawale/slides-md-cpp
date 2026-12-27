@@ -32,26 +32,31 @@
   // Resolves relative image/link URLs against `baseUrl`, so a deck can live
   // in a subdirectory next to its images. Links open in a new tab.
   function resolveUrls(root, baseUrl) {
+    // An invalid URL (e.g. "http://", half typed in the editor) is left as it is.
+    const resolve = (url) => (URL.canParse(url, baseUrl) ? new URL(url, baseUrl).href : url);
     for (const img of root.querySelectorAll('img[src]')) {
-      img.setAttribute('src', new URL(img.getAttribute('src'), baseUrl).href);
+      img.setAttribute('src', resolve(img.getAttribute('src')));
     }
     for (const el of root.querySelectorAll('[data-src]')) {
-      el.dataset.src = new URL(el.dataset.src, baseUrl).href;
+      el.dataset.src = resolve(el.dataset.src);
     }
     for (const a of root.querySelectorAll('a[href]')) {
       const href = a.getAttribute('href');
       if (href.startsWith('#')) continue;
-      a.setAttribute('href', new URL(href, baseUrl).href);
+      a.setAttribute('href', resolve(href));
       a.target = '_blank';
       a.rel = 'noopener noreferrer';
     }
   }
 
+  // Starts presenting the slides in #deck. Returns { show, update } to navigate
+  // to a slide by index and to replace the slides later (see `update`).
   function present() {
     const deckEl = document.getElementById('deck');
     const progressEl = document.getElementById('progress');
-    const slides = [...deckEl.querySelectorAll('.slide')];
+    let slides = [...deckEl.querySelectorAll('.slide')];
     let current = 0;
+    let shown = null; // the slide whose widgets are mounted
 
     const forEachWidget = (slide, action) => {
       for (const el of slide.querySelectorAll('.widget[data-kind]')) {
@@ -62,17 +67,45 @@
     const show = (index) => {
       if (slides.length === 0) return;
       const next = Math.max(0, Math.min(index, slides.length - 1));
-      forEachWidget(slides[current], 'unmount');
+      const changed = slides[next] !== shown;
+      if (changed && shown) forEachWidget(shown, 'unmount');
       slides.forEach((s, i) => {
         s.classList.toggle('past', i < next);
         s.classList.toggle('present', i === next);
         s.classList.toggle('future', i > next);
       });
       current = next;
-      forEachWidget(slides[current], 'mount');
+      shown = slides[current];
+      if (changed) forEachWidget(shown, 'mount');
       progressEl.style.width = `${((current + 1) / slides.length) * 100}%`;
       history.replaceState(null, '', `#/${current + 1}`);
       speaker?.update(current);
+    };
+
+    // Replaces the slides with `next` (elements) and shows the one at `index`.
+    // Elements that are already in the deck stay in place untouched, so their
+    // widgets keep running.
+    const update = (next, index = current) => {
+      const kept = new Set(next);
+      const known = new Set(slides);
+      if (shown && !kept.has(shown)) {
+        forEachWidget(shown, 'unmount');
+        shown = null;
+      }
+      for (const slide of slides) {
+        if (!kept.has(slide)) slide.remove();
+      }
+      next.forEach((slide, i) => {
+        if (deckEl.children[i] !== slide) deckEl.insertBefore(slide, deckEl.children[i] ?? null);
+        if (known.has(slide)) return;
+        for (const code of slide.querySelectorAll('pre code')) globalThis.hljs?.highlightElement(code);
+      });
+      slides = next;
+      if (slides.length === 0) {
+        current = 0;
+        progressEl.style.width = '0';
+      }
+      show(index);
     };
 
     const indexFromHash = () => {
@@ -99,7 +132,7 @@
         console.warn('slides-md: the speaker view popup was blocked');
         return;
       }
-      speaker = createSpeakerView(win, slides, onKey);
+      speaker = createSpeakerView(win, () => slides, onKey);
       speaker.update(current);
     };
     addEventListener('pagehide', () => speaker?.win.close());
@@ -148,6 +181,7 @@
     addEventListener('touchcancel', () => { swipe = null; }, { passive: true });
     addEventListener('hashchange', () => show(indexFromHash()));
     show(indexFromHash());
+    return { show, update };
   }
 
   // ---- Speaker view ---------------------------------------------------------
@@ -171,7 +205,8 @@
     .notes:empty::before { content: "No notes for this slide."; color: var(--muted); }`;
 
   // Builds the speaker view in `win`; returns { win, update(index) }.
-  function createSpeakerView(win, slides, onKey) {
+  // `getSlides` returns the current slides, which the editor may replace.
+  function createSpeakerView(win, getSlides, onKey) {
     const doc = win.document;
     doc.title = `Speaker view — ${document.title}`;
     // Same styles as the deck (highlight.js theme included); hrefs are made
@@ -245,6 +280,7 @@
       win,
       update(index) {
         if (win.closed) return;
+        const slides = getSlides();
         currentStage.replaceChildren(...preview(slides[index]));
         nextStage.replaceChildren(...preview(slides[index + 1]));
         const notes = slides[index].querySelector('aside.notes');
