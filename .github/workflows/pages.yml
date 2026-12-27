@@ -1,0 +1,44 @@
+# Builds the web viewer with the demo deck and publishes it to GitHub Pages:
+# https://vawale.github.io/slides-md-cpp/
+# Needs Settings > Pages > Source set to "GitHub Actions".
+name: pages
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Let a running deployment finish; of the queued ones, only the newest runs.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: fedora:45
+    steps:
+      - name: Install git and tar
+        run: dnf -y -q install git tar
+      - uses: actions/checkout@v7
+      - name: Build the web viewer
+        run: ci/build-web.sh
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: build/wasm/web
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

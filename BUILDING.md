@@ -48,6 +48,14 @@ python3 -m http.server -d build/wasm/web 8000
 Open <http://localhost:8000/?deck=demo.md>. Add `&renderer=threejs` to change the point
 cloud renderer. `?deck=` only loads decks from the same site as the viewer.
 
+`.github/workflows/pages.yml` publishes this build, with `examples/demo.md` as the default
+deck, to <https://vawale.github.io/slides-md-cpp/> on every push to `master`. It runs
+`ci/build-web.sh`, which also works locally from a clean checkout:
+
+```sh
+podman run --rm -v "$PWD:/src:Z" -w /src fedora:45 ci/build-web.sh
+```
+
 ## Release binary
 
 The `release` preset builds a distributable CLI: no warnings or sanitizers, static
