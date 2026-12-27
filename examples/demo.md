@@ -71,11 +71,11 @@ int main() {
 ```
 
 Note:
-- Drag to orbit, scroll to zoom
+- Drag to orbit, scroll or pinch to zoom
 - Drawn by the C++ WebGL2 renderer
 
 ---
 
 ## The end
 
-Press ← / → to navigate, S for the speaker view.
+Press ← / → or swipe to navigate, S for the speaker view.

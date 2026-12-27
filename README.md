@@ -45,7 +45,7 @@ slides-md --help                   # all options
 [web viewer build](BUILDING.md#web-viewer) next to your deck and open
 `http://localhost:8000/?deck=talk.md`. Edit the `.md` and refresh.
 
-While presenting: arrow keys or space to navigate, Home/End, and **S** for the speaker view
+While presenting: arrow keys, space or swipe to navigate, Home/End, and **S** for the speaker view
 (current and next slide, notes, timer).
 
 ## Point clouds

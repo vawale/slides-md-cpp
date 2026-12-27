@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cmath>
 #include <optional>
+#include <span>
 #include <string_view>
 
 namespace slides_md::render::webgl2
@@ -177,6 +178,10 @@ void main() {
         emscripten_set_mouseup_callback(target, nullptr, false, nullptr);
         emscripten_set_mouseleave_callback(target, nullptr, false, nullptr);
         emscripten_set_wheel_callback(target, nullptr, false, nullptr);
+        emscripten_set_touchstart_callback(target, nullptr, false, nullptr);
+        emscripten_set_touchmove_callback(target, nullptr, false, nullptr);
+        emscripten_set_touchend_callback(target, nullptr, false, nullptr);
+        emscripten_set_touchcancel_callback(target, nullptr, false, nullptr);
         if(m_context != 0)
         {
             emscripten_webgl_make_context_current(m_context);
@@ -272,6 +277,10 @@ void main() {
         emscripten_set_mouseup_callback(target, this, false, &on_mouse);
         emscripten_set_mouseleave_callback(target, this, false, &on_mouse);
         emscripten_set_wheel_callback(target, this, false, &on_wheel);
+        emscripten_set_touchstart_callback(target, this, false, &on_touch);
+        emscripten_set_touchmove_callback(target, this, false, &on_touch);
+        emscripten_set_touchend_callback(target, this, false, &on_touch);
+        emscripten_set_touchcancel_callback(target, this, false, &on_touch);
     }
 
     bool PointCloudView::on_mouse(int event_type, const EmscriptenMouseEvent *event, void *self)
@@ -310,6 +319,56 @@ void main() {
             case EMSCRIPTEN_EVENT_MOUSELEAVE: view.m_drag = Drag::none; return false;
             default: return false;
         }
+    }
+
+    bool PointCloudView::on_touch(int event_type, const EmscriptenTouchEvent *event, void *self)
+    {
+        auto &view = *static_cast<PointCloudView *>(self);
+        const auto ended = event_type == EMSCRIPTEN_EVENT_TOUCHEND || event_type == EMSCRIPTEN_EVENT_TOUCHCANCEL;
+
+        // Up to two fingers count. Lifted ones are still listed, as changed.
+        std::array<Vec3, 2> fingers{};
+        Touch touch;
+        for(const auto &point : std::span{ event->touches }.first(static_cast<std::size_t>(event->numTouches)))
+        {
+            if(point.onTarget && !(ended && point.isChanged) && touch.fingers < fingers.size())
+            {
+                fingers.at(touch.fingers++) = {
+                    .x = static_cast<float>(point.clientX),
+                    .y = static_cast<float>(point.clientY),
+                    .z = 0,
+                };
+            }
+        }
+        const auto [first, second] = fingers;
+        const auto pinching = touch.fingers == 2;
+        touch.x = pinching ? (first.x + second.x) / 2 : first.x;
+        touch.y = pinching ? (first.y + second.y) / 2 : first.y;
+        touch.spread = pinching ? std::hypot(second.x - first.x, second.y - first.y) : 0;
+
+        // One finger rotates; two pan and pinch to zoom. When a finger is added
+        // or lifted, only remember the new positions, so the view doesn't jump.
+        if(event_type == EMSCRIPTEN_EVENT_TOUCHMOVE && touch.fingers == view.m_touch.fingers)
+        {
+            const auto dx = touch.x - view.m_touch.x;
+            const auto dy = touch.y - view.m_touch.y;
+            const auto height = static_cast<float>(view.m_css_height);
+            if(pinching)
+            {
+                view.m_camera->pan(dx, dy, height);
+                if(touch.spread > 0 && view.m_touch.spread > 0)
+                {
+                    // zoom() scales the distance by exp(amount / 1000).
+                    view.m_camera->zoom(1000.0F * std::log(view.m_touch.spread / touch.spread));
+                }
+            }
+            else if(touch.fingers == 1)
+            {
+                view.m_camera->rotate(dx, dy, height);
+            }
+        }
+        view.m_touch = touch;
+        return true; // no page scrolling or zooming, and no emulated mouse events
     }
 
     bool PointCloudView::on_wheel(int /*event_type*/, const EmscriptenWheelEvent *event, void *self)

@@ -118,10 +118,34 @@
       event.preventDefault();
     };
 
+    // Touch: swipe left/right to navigate. Gestures that belong to something
+    // else are ignored: orbiting a widget, scrolling a wide code block,
+    // pinching, or panning a zoomed-in page.
+    let swipe = null;
+    const onTouchStart = (event) => {
+      swipe = null;
+      if (event.touches.length !== 1 || (globalThis.visualViewport?.scale ?? 1) > 1.01) return;
+      if (event.target.closest('.widget')) return;
+      const pre = event.target.closest('pre');
+      if (pre && pre.scrollWidth > pre.clientWidth) return;
+      swipe = { x: event.touches[0].clientX, y: event.touches[0].clientY };
+    };
+    const onTouchEnd = (event) => {
+      if (!swipe) return;
+      const dx = event.changedTouches[0].clientX - swipe.x;
+      const dy = event.changedTouches[0].clientY - swipe.y;
+      swipe = null;
+      if (Math.abs(dx) < 40 || Math.abs(dx) < 1.5 * Math.abs(dy)) return;
+      show(current + (dx < 0 ? 1 : -1));
+    };
+
     globalThis.hljs?.highlightAll();
     scale();
     addEventListener('resize', scale);
     addEventListener('keydown', onKey);
+    addEventListener('touchstart', onTouchStart, { passive: true });
+    addEventListener('touchend', onTouchEnd, { passive: true });
+    addEventListener('touchcancel', () => { swipe = null; }, { passive: true });
     addEventListener('hashchange', () => show(indexFromHash()));
     show(indexFromHash());
   }

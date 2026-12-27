@@ -25,7 +25,7 @@ namespace slides_md::render::webgl2
     };
 
     // Draws a packed point cloud (see core/point_cloud.hpp) into a <canvas>
-    // with WebGL2, and orbits it with the mouse. Owns its WebGL context and
+    // with WebGL2, and orbits it with the mouse or touch. Owns its WebGL context and
     // its requestAnimationFrame loop; both stop when the view is destroyed.
     class PointCloudView
     {
@@ -54,6 +54,7 @@ namespace slides_md::render::webgl2
 
         static bool on_frame(double time_ms, void *self);
         static bool on_mouse(int event_type, const EmscriptenMouseEvent *event, void *self);
+        static bool on_touch(int event_type, const EmscriptenTouchEvent *event, void *self);
         static bool on_wheel(int event_type, const EmscriptenWheelEvent *event, void *self);
 
         std::string m_selector;
@@ -83,6 +84,16 @@ namespace slides_md::render::webgl2
             rotate,
             pan,
         } m_drag = Drag::none;
+
+        // The fingers on the canvas as of the last touch event: their number,
+        // midpoint and (for two or more) the distance between the first two.
+        struct Touch
+        {
+            std::size_t fingers = 0;
+            float x = 0;
+            float y = 0;
+            float spread = 0;
+        } m_touch;
     };
 
 } // namespace slides_md::render::webgl2

@@ -98,7 +98,7 @@ th:not([align]) { text-align: left; } /* browsers center <th> by default */
   overflow: hidden;
   background: var(--code-bg);
 }
-.widget canvas { display: block; width: 100%; height: 100%; }
+.widget canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 /* Loading and error messages are shown over the (empty) widget. */
 .widget[data-status="loading"]::after,
 .widget[data-status="error"]::after {
