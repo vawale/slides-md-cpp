@@ -6,6 +6,11 @@ parser (with GFM tables) turns a `.md` deck into HTML slides.
 Inspired by [reveal.js](https://revealjs.com) and its markdown plugin; not affiliated with
 or endorsed by the reveal.js project.
 
+[![A demo deck: text, code and table slides, then a point cloud being orbited](docs/demo.gif)](https://vawale.github.io/slides-md-cpp/)
+
+**[Try the live demo](https://vawale.github.io/slides-md-cpp/)**: arrow keys or swipe to
+navigate, drag the point cloud to orbit it.
+
 ## Write a deck
 
 Slides are separated by lines containing only `---`:
