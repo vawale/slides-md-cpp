@@ -98,5 +98,6 @@ Both default to the LLVM 23 tools in `/opt/llvm-23/bin` (override with `CLANG_FO
 - `src/wasm/bindings.cpp`: embind bindings for the web viewer.
 - `web/`: `presenter.js` (navigation, scaling, speaker view, widgets; shared by the CLI and
   the web viewer), `theme.css`, `index.html` with `shell.js` (web viewer), and `edit.html`
-  with `editor.js` and `editor.css` (live editor, which previews with the web viewer).
+  with `editor.js`, `editor_files.js` and `editor.css` (live editor, which previews with the
+  web viewer and keeps added files in IndexedDB).
 - `tests/`: doctest unit tests, built natively.

@@ -12,12 +12,17 @@
   <header>
     <a href="https://github.com/vawale/slides-md-cpp">slides-md-cpp</a>
     <span id="status" role="status">Loading…</span>
+    <button id="add" type="button" disabled title="Images and .ply point clouds. You can also drop or paste them.">Add file</button>
+    <input id="picker" type="file" accept="image/*,.ply" multiple hidden>
     <button id="reset" type="button" disabled>Reset</button>
     <button id="download" type="button" disabled>Download .md</button>
     <button id="present" type="button" disabled>Present</button>
   </header>
   <main>
-    <textarea id="source" aria-label="Deck in Markdown" spellcheck="false" disabled></textarea>
+    <div class="source">
+      <textarea id="source" aria-label="Deck in Markdown" spellcheck="false" disabled></textarea>
+      <ul id="files" aria-label="Added files" hidden></ul>
+    </div>
     <iframe id="preview" title="Slides" allow="fullscreen"></iframe>
   </main>
   <script type="module" src="editor.js"></script>

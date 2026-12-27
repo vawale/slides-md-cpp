@@ -43,11 +43,30 @@ async function main() {
   slidesMd.defaultRenderer = params.get('renderer') ?? slidesMd.defaultRenderer;
   slidesMd.loadWebgl2Module = () => import('./slides_md_webgl2.js').then((m) => m.default());
 
+  // Files added in the editor: name -> blob: URL. They take precedence over
+  // files on the server.
+  let localFiles = new Map();
+  const findLocalFile = (src) => {
+    const name = src.replace(/^\.\//, '');
+    if (localFiles.has(name)) return localFiles.get(name);
+    try {
+      return localFiles.get(decodeURIComponent(name));
+    } catch {
+      return undefined; // a stray "%"
+    }
+  };
+
   const createSlide = (html) => {
     // Build in an inert <template> so images don't start loading before their
     // URLs are resolved.
     const template = document.createElement('template');
     template.innerHTML = `<section class="slide">${html}</section>`;
+    for (const img of template.content.querySelectorAll('img[src]')) {
+      img.setAttribute('src', findLocalFile(img.getAttribute('src')) ?? img.getAttribute('src'));
+    }
+    for (const el of template.content.querySelectorAll('[data-src]')) {
+      el.dataset.src = findLocalFile(el.dataset.src) ?? el.dataset.src;
+    }
     slidesMd.resolveUrls(template.content, deckUrl);
     return document.importNode(template.content.firstElementChild, true);
   };
@@ -66,6 +85,11 @@ async function main() {
   return {
     markdown, // the deck as loaded
     setDeck: (source, index) => presentation.update(render(source), index),
+    // Sets the local files (see above); takes effect at the next setDeck().
+    setLocalFiles: (files) => {
+      localFiles = files;
+      rendered = [];
+    },
     show: presentation.show,
     // The line (from 0) that each slide of `source` starts on.
     slideStartLines: (source) => toArray(module.slideStartLines(source)),

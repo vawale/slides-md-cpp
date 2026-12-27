@@ -11,7 +11,8 @@ or endorsed by the reveal.js project.
 **[Try the live demo](https://vawale.github.io/slides-md-cpp/)**: arrow keys or swipe to
 navigate, drag the point cloud to orbit it. Or
 **[write your own deck in the live editor](https://vawale.github.io/slides-md-cpp/edit.html)**,
-with nothing to install.
+with nothing to install. Images and PLY files you add there stay in your browser; they are
+not uploaded.
 
 ## Write a deck
 
