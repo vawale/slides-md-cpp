@@ -75,6 +75,7 @@ if(EMSCRIPTEN)
     file(GLOB web_assets LIST_DIRECTORIES false CONFIGURE_DEPENDS
         "${CMAKE_CURRENT_SOURCE_DIR}/web/*"
         "${CMAKE_CURRENT_SOURCE_DIR}/examples/*"
+        "${CMAKE_CURRENT_SOURCE_DIR}/third_party/highlight.js/*"
     )
     set(web_pages ${web_assets})
     list(FILTER web_pages INCLUDE REGEX "\\.html$")
@@ -82,6 +83,9 @@ if(EMSCRIPTEN)
     set(copied_web_assets)
     foreach(asset IN LISTS web_assets)
         cmake_path(GET asset FILENAME name)
+        if(name STREQUAL "LICENSE")
+            set(name "highlight.js-LICENSE")
+        endif()
         set(output "${CMAKE_BINARY_DIR}/web/${name}")
         add_custom_command(
             OUTPUT "${output}"
@@ -130,6 +134,9 @@ else()
     set(embedded_web_assets
         "${CMAKE_CURRENT_SOURCE_DIR}/web/theme.css"
         "${CMAKE_CURRENT_SOURCE_DIR}/web/presenter.js"
+        "${CMAKE_CURRENT_SOURCE_DIR}/third_party/highlight.js/highlight.min.js"
+        "${CMAKE_CURRENT_SOURCE_DIR}/third_party/highlight.js/cmake.min.js"
+        "${CMAKE_CURRENT_SOURCE_DIR}/third_party/highlight.js/github-dark.min.css"
     )
 
     # Point cloud renderers built into the CLI. three.js is loaded from a CDN

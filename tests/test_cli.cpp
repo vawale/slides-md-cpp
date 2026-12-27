@@ -86,6 +86,20 @@ TEST_CASE("presentation page wraps slides and inlines assets")
     CHECK_FALSE(html.contains("slidesMd.loadWebgl2Module ="));
 }
 
+TEST_CASE("presentation inlines highlight.js only for decks with code")
+{
+    const auto build = [](const std::string &slide) {
+        return slides_md::cli::build_presentation(
+            std::vector{ slide }, { .title = "t", .renderer = "threejs", .webgl2_module = {} });
+    };
+    const auto code = build(slides_md::render_slide("```cmake\nproject(x)\n```\n"));
+    CHECK(code.contains("Highlight.js v"));
+    CHECK(code.contains("name:\"CMake\""));
+    CHECK(code.contains(".hljs-keyword"));
+    CHECK_FALSE(code.contains("cdnjs"));
+    CHECK_FALSE(build(slides_md::render_slide("Only a `code span`\n")).contains("Highlight.js v"));
+}
+
 TEST_CASE("arguments: renderer")
 {
     const auto renderers = slides_md::cli::available_renderers();

@@ -24,6 +24,18 @@ namespace slides_md::cli
 #embed "../../web/presenter.js"
         };
 
+        constexpr unsigned char highlight_js_data[] = {
+#embed "../../third_party/highlight.js/highlight.min.js"
+        };
+
+        constexpr unsigned char highlight_cmake_js_data[] = {
+#embed "../../third_party/highlight.js/cmake.min.js"
+        };
+
+        constexpr unsigned char highlight_css_data[] = {
+#embed "../../third_party/highlight.js/github-dark.min.css"
+        };
+
 #if SLIDES_MD_WITH_WEBGL2
         // Found through --embed-dir: it is a build output, not a source file.
         constexpr unsigned char webgl2_renderer_js_data[] = {
@@ -57,6 +69,16 @@ namespace slides_md::cli
     std::string presenter_js()
     {
         return to_string(presenter_js_data);
+    }
+
+    std::string highlight_js()
+    {
+        return to_string(highlight_js_data) + "\n" + to_string(highlight_cmake_js_data);
+    }
+
+    std::string highlight_css()
+    {
+        return to_string(highlight_css_data);
     }
 
     std::optional<std::string> webgl2_renderer_js()

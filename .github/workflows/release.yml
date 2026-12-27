@@ -23,4 +23,5 @@ jobs:
           path: |
             dist/slides-md
             LICENSE
+            third_party/highlight.js/LICENSE
           if-no-files-found: error

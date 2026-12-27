@@ -28,7 +28,12 @@ namespace slides_md::cli
 
     std::string build_presentation(std::span<const std::string> slides, const PresentationOptions &options)
     {
-        constexpr std::string_view highlight_js_cdn = "https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0";
+        // Code blocks as html_renderer writes them.
+        const auto has_code =
+            std::ranges::any_of(slides, [](const std::string &slide) { return slide.contains("<pre><code"); });
+        const auto highlighting =
+            has_code ? std::format("<style>\n{}</style>\n<script>\n{}</script>\n", highlight_css(), highlight_js())
+                     : std::string{};
 
         std::string html = std::format(
             R"(<!doctype html>
@@ -39,9 +44,7 @@ namespace slides_md::cli
 <meta name="generator" content="slides-md">
 <title>{0}</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect x=%221%22 y=%223%22 width=%2214%22 height=%2210%22 rx=%221.5%22 fill=%22%2342affa%22/%3E%3C/svg%3E">
-<link rel="stylesheet" href="{1}/styles/github-dark.min.css">
-<script src="{1}/highlight.min.js"></script>
-<script type="importmap">
+{1}<script type="importmap">
 {{ "imports": {{
     "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
     "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
@@ -55,7 +58,7 @@ namespace slides_md::cli
 <div class="deck" id="deck">
 )",
             escape_html(options.title),
-            highlight_js_cdn,
+            highlighting,
             theme_css());
 
         for(const auto &slide : slides)

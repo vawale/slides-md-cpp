@@ -100,4 +100,6 @@ Both default to the LLVM 23 tools in `/opt/llvm-23/bin` (override with `CLANG_FO
   the web viewer), `theme.css`, `index.html` with `shell.js` (web viewer), and `edit.html`
   with `editor.js`, `editor_files.js` and `editor.css` (live editor, which previews with the
   web viewer and keeps added files in IndexedDB).
+- `third_party/highlight.js/`: unmodified files of highlight.js 11.9.0 from cdnjs, embedded in
+  the CLI and copied to the web viewer. To update, replace them all with one newer version.
 - `tests/`: doctest unit tests, built natively.

@@ -22,7 +22,8 @@ namespace slides_md::cli
     uses_renderer(std::span<const std::string> slides, std::string_view renderer, std::string_view default_renderer);
 
     // Wraps rendered slide fragments into a complete HTML page with the theme
-    // and presenter script inlined. Only highlight.js is loaded from a CDN.
+    // and presenter script inlined, and highlight.js if there is any code. Only
+    // the threejs renderer loads anything from the network.
     [[nodiscard]] std::string build_presentation(
         std::span<const std::string> slides,
         const PresentationOptions &options);

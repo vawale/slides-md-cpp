@@ -49,6 +49,13 @@ slides-md talk.md --embed-images   # also inlines local images
 slides-md --help                   # all options
 ```
 
+The file needs no network: styles, scripts, code highlighting and point clouds are all in it.
+Two exceptions: images, unless you pass `--embed-images`, and point clouds drawn with the
+optional `threejs` renderer, which loads three.js from a CDN.
+
+Code is highlighted for the [common languages of highlight.js](https://highlightjs.org) (C++,
+Python, Bash, JSON, Rust and so on) and CMake.
+
 **In the browser**, rendered live by the same C++ core compiled to WebAssembly: serve the
 [web viewer build](BUILDING.md#web-viewer) next to your deck and open
 `http://localhost:8000/?deck=talk.md`. Edit the `.md` and refresh, or open
@@ -81,8 +88,7 @@ the audience can orbit and zoom:
 
 ## Status
 
-Planned: fully offline CLI output (highlight.js still comes from a CDN, so code is not
-colored without a network), a WebGPU renderer, vertical slides and fragments.
+Planned: a WebGPU renderer, vertical slides and fragments.
 
 ## Contributing
 
@@ -91,4 +97,4 @@ Build, test and project layout: [BUILDING.md](BUILDING.md). Working with a codin
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). Includes [highlight.js](third_party/highlight.js/LICENSE) (BSD 3-Clause).
