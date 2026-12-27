@@ -1,4 +1,4 @@
-// WASM viewer: fetches a markdown deck (?deck=path.md), renders it with the
+// WASM viewer: fetches a markdown deck from the same site (?deck=path.md), renders it with the
 // C++ core compiled to WebAssembly, then hands over to presenter.js.
 import createSlidesMd from './slides_md.js';
 
@@ -15,12 +15,17 @@ function toArray(vector) {
 async function main() {
   const params = new URLSearchParams(location.search);
   const deckUrl = new URL(params.get('deck') ?? 'demo.md', location.href);
+  // The viewer may be hosted publicly: don't let a link make it present someone
+  // else's deck under this site's name. mode: 'same-origin' covers redirects.
+  if (deckUrl.origin !== location.origin) {
+    throw new Error(`decks must be on the same site as the viewer: ${deckUrl}`);
+  }
 
   const [module, markdown] = await Promise.all([
     createSlidesMd(),
     // Decks change all the time: always revalidate rather than let the browser
     // reuse a heuristically cached copy (simple servers send no cache headers).
-    fetch(deckUrl, { cache: 'no-cache' }).then((r) => {
+    fetch(deckUrl, { cache: 'no-cache', mode: 'same-origin' }).then((r) => {
       if (!r.ok) throw new Error(`failed to load ${deckUrl}: ${r.status}`);
       return r.text();
     }),

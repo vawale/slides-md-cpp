@@ -46,7 +46,7 @@ python3 -m http.server -d build/wasm/web 8000
 ```
 
 Open <http://localhost:8000/?deck=demo.md>. Add `&renderer=threejs` to change the point
-cloud renderer.
+cloud renderer. `?deck=` only loads decks from the same site as the viewer.
 
 ## Release binary
 
