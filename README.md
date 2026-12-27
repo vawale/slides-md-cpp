@@ -9,7 +9,9 @@ or endorsed by the reveal.js project.
 [![A demo deck: text, code and table slides, then a point cloud being orbited](docs/demo.gif)](https://vawale.github.io/slides-md-cpp/)
 
 **[Try the live demo](https://vawale.github.io/slides-md-cpp/)**: arrow keys or swipe to
-navigate, drag the point cloud to orbit it.
+navigate, drag the point cloud to orbit it. Or
+**[write your own deck in the live editor](https://vawale.github.io/slides-md-cpp/edit.html)**,
+with nothing to install.
 
 ## Write a deck
 
@@ -48,7 +50,9 @@ slides-md --help                   # all options
 
 **In the browser**, rendered live by the same C++ core compiled to WebAssembly: serve the
 [web viewer build](BUILDING.md#web-viewer) next to your deck and open
-`http://localhost:8000/?deck=talk.md`. Edit the `.md` and refresh.
+`http://localhost:8000/?deck=talk.md`. Edit the `.md` and refresh, or open
+`http://localhost:8000/edit.html?deck=talk.md` to edit with a live preview. The editor keeps
+a draft in the browser; download the `.md` to save it.
 
 While presenting: arrow keys, space or swipe to navigate, Home/End, and **S** for the speaker view
 (current and next slide, notes, timer).

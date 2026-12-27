@@ -79,3 +79,5 @@ Note:
 ## The end
 
 Press ← / → or swipe to navigate, S for the speaker view.
+
+Try it yourself in the [live editor](https://vawale.github.io/slides-md-cpp/edit.html).

@@ -45,8 +45,9 @@ cmake --build --preset wasm-release
 python3 -m http.server -d build/wasm/web 8000
 ```
 
-Open <http://localhost:8000/?deck=demo.md>. Add `&renderer=threejs` to change the point
-cloud renderer. `?deck=` only loads decks from the same site as the viewer.
+Open <http://localhost:8000/?deck=demo.md>, or <http://localhost:8000/edit.html> for the
+live editor. Add `&renderer=threejs` to change the point cloud renderer. `?deck=` only loads
+decks from the same site as the viewer.
 
 `.github/workflows/pages.yml` publishes this build, with `examples/demo.md` as the default
 deck, to <https://vawale.github.io/slides-md-cpp/> on every push to `master`. It runs
@@ -96,5 +97,6 @@ Both default to the LLVM 23 tools in `/opt/llvm-23/bin` (override with `CLANG_FO
   Emscripten-only WebGL2 view (`src/render/webgl2/`).
 - `src/wasm/bindings.cpp`: embind bindings for the web viewer.
 - `web/`: `presenter.js` (navigation, scaling, speaker view, widgets; shared by the CLI and
-  the web viewer), `shell.js` (web viewer loader), `theme.css`, `index.html`.
+  the web viewer), `theme.css`, `index.html` with `shell.js` (web viewer), and `edit.html`
+  with `editor.js` and `editor.css` (live editor, which previews with the web viewer).
 - `tests/`: doctest unit tests, built natively.

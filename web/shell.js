@@ -1,5 +1,6 @@
-// WASM viewer: fetches a markdown deck from the same site (?deck=path.md), renders it with the
-// C++ core compiled to WebAssembly, then hands over to presenter.js.
+// WASM viewer: fetches a markdown deck from the same site (?deck=path.md), renders
+// it with the C++ core compiled to WebAssembly, then hands over to presenter.js.
+// Also the live preview of the editor (editor.js), through `slidesMd.viewer`.
 import createSlidesMd from './slides_md.js';
 
 const slidesMd = globalThis.slidesMd;
@@ -42,17 +43,38 @@ async function main() {
   slidesMd.defaultRenderer = params.get('renderer') ?? slidesMd.defaultRenderer;
   slidesMd.loadWebgl2Module = () => import('./slides_md_webgl2.js').then((m) => m.default());
 
-  const htmlSlides = toArray(module.renderDeck(markdown));
-  // Build in an inert <template> so images don't start loading before their
-  // URLs are resolved.
-  const template = document.createElement('template');
-  template.innerHTML = htmlSlides.map((h) => `<section class="slide">${h}</section>`).join('');
-  slidesMd.resolveUrls(template.content, deckUrl);
-  deckEl.replaceChildren(template.content);
-  slidesMd.present();
+  const createSlide = (html) => {
+    // Build in an inert <template> so images don't start loading before their
+    // URLs are resolved.
+    const template = document.createElement('template');
+    template.innerHTML = `<section class="slide">${html}</section>`;
+    slidesMd.resolveUrls(template.content, deckUrl);
+    return document.importNode(template.content.firstElementChild, true);
+  };
+
+  let rendered = []; // { html, element } per slide
+  // Renders `source`, reusing the elements of slides whose HTML is unchanged.
+  const render = (source) => {
+    const reusable = Map.groupBy(rendered, (slide) => slide.html);
+    rendered = toArray(module.renderDeck(source)).map(
+      (html) => reusable.get(html)?.shift() ?? { html, element: createSlide(html) });
+    return rendered.map((slide) => slide.element);
+  };
+
+  deckEl.replaceChildren(...render(markdown));
+  const presentation = slidesMd.present();
+  return {
+    markdown, // the deck as loaded
+    setDeck: (source, index) => presentation.update(render(source), index),
+    show: presentation.show,
+    // The line (from 0) that each slide of `source` starts on.
+    slideStartLines: (source) => toArray(module.slideStartLines(source)),
+  };
 }
 
-main().catch((err) => {
+// Promise of the viewer, set before the page's load event.
+slidesMd.viewer = main();
+slidesMd.viewer.catch((err) => {
   deckEl.innerHTML = `<section class="slide present"><pre class="error"></pre></section>`;
   deckEl.querySelector('.error').textContent = String(err);
   console.error(err);
