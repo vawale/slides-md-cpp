@@ -1,7 +1,10 @@
 // WASM viewer: fetches a markdown deck from the same site (?deck=path.md), renders
 // it with the C++ core compiled to WebAssembly, then hands over to presenter.js.
 // Also the live preview of the editor (editor.js), through `slidesMd.viewer`.
-import createSlidesMd from './slides_md.js';
+
+// "?v=..." as set by the build (cmake/VersionWebPage.cmake). Everything loaded from
+// here gets it too, so that a browser never mixes cached files of two versions.
+const VERSION = new URL(import.meta.url).search;
 
 const slidesMd = globalThis.slidesMd;
 const deckEl = document.getElementById('deck');
@@ -23,7 +26,8 @@ async function main() {
   }
 
   const [module, markdown] = await Promise.all([
-    createSlidesMd(),
+    import(`./slides_md.js${VERSION}`).then(({ default: createSlidesMd }) =>
+      createSlidesMd({ locateFile: (file) => new URL(file + VERSION, import.meta.url).href })),
     // Decks change all the time: always revalidate rather than let the browser
     // reuse a heuristically cached copy (simple servers send no cache headers).
     fetch(deckUrl, { cache: 'no-cache', mode: 'same-origin' }).then((r) => {
@@ -41,7 +45,7 @@ async function main() {
 
   // ?renderer=threejs|webgl2 picks the point cloud renderer for the whole deck.
   slidesMd.defaultRenderer = params.get('renderer') ?? slidesMd.defaultRenderer;
-  slidesMd.loadWebgl2Module = () => import('./slides_md_webgl2.js').then((m) => m.default());
+  slidesMd.loadWebgl2Module = () => import(`./slides_md_webgl2.js${VERSION}`).then((m) => m.default());
 
   // Files added in the editor: name -> blob: URL. They take precedence over
   // files on the server.

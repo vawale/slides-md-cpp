@@ -2,7 +2,10 @@
 // iframe on the other. The iframe keeps the presenter's keyboard shortcuts,
 // slide scaling and #/n URLs away from this page. Takes the viewer's URL
 // parameters (?deck=, ?renderer=).
-import { LocalFiles } from './editor_files.js';
+// "?v=..." as set by the build. The preview and the imports must be of the same
+// version as this file, whatever the browser has cached.
+const VERSION = new URL(import.meta.url).searchParams.get('v') ?? '';
+const { LocalFiles } = await import(`./editor_files.js?v=${VERSION}`);
 
 const RENDER_DELAY_MS = 150;
 // A PLY file is held in memory twice while it is read, and WebAssembly memory
@@ -62,7 +65,9 @@ function snippet(name) {
 
 async function loadViewer() {
   const loaded = new Promise((resolve) => preview.addEventListener('load', resolve, { once: true }));
-  preview.src = `index.html${location.search}`;
+  const params = new URLSearchParams(location.search);
+  params.set('v', VERSION);
+  preview.src = `index.html?${params}`;
   await loaded;
   const { slidesMd } = preview.contentWindow;
   if (!slidesMd?.viewer) throw new Error('the slide viewer did not load');

@@ -76,6 +76,9 @@ if(EMSCRIPTEN)
         "${CMAKE_CURRENT_SOURCE_DIR}/web/*"
         "${CMAKE_CURRENT_SOURCE_DIR}/examples/*"
     )
+    set(web_pages ${web_assets})
+    list(FILTER web_pages INCLUDE REGEX "\\.html$")
+    list(REMOVE_ITEM web_assets ${web_pages})
     set(copied_web_assets)
     foreach(asset IN LISTS web_assets)
         cmake_path(GET asset FILENAME name)
@@ -88,7 +91,30 @@ if(EMSCRIPTEN)
         )
         list(APPEND copied_web_assets "${output}")
     endforeach()
-    add_custom_target(slides_md_web_assets ALL DEPENDS ${copied_web_assets})
+    # The pages refer to the assets by version, so they are written last.
+    set(versioned_assets
+        ${copied_web_assets}
+        "${CMAKE_BINARY_DIR}/web/slides_md.js"
+        "${CMAKE_BINARY_DIR}/web/slides_md.wasm"
+        "${CMAKE_BINARY_DIR}/web/slides_md_webgl2.js"
+    )
+    list(JOIN versioned_assets "|" versioned_assets_arg)
+    set(version_script "${CMAKE_CURRENT_SOURCE_DIR}/cmake/VersionWebPage.cmake")
+    set(versioned_pages)
+    foreach(page IN LISTS web_pages)
+        cmake_path(GET page FILENAME name)
+        set(output "${CMAKE_BINARY_DIR}/web/${name}")
+        add_custom_command(
+            OUTPUT "${output}"
+            COMMAND ${CMAKE_COMMAND} "-DINPUT=${page}" "-DOUTPUT=${output}" "-DASSETS=${versioned_assets_arg}"
+                    -P "${version_script}"
+            DEPENDS "${page}" "${version_script}" ${copied_web_assets} slides_md slides_md_webgl2
+            COMMENT "Versioning ${name}"
+            VERBATIM
+        )
+        list(APPEND versioned_pages "${output}")
+    endforeach()
+    add_custom_target(slides_md_web_assets ALL DEPENDS ${copied_web_assets} ${versioned_pages})
 else()
     # Native CLI. Its web assets are compiled in with C++26 #embed.
     add_library(slides_md_cli_lib
