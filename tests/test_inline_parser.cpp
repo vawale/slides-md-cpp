@@ -82,6 +82,20 @@ TEST_CASE("line breaks")
     CHECK(inline_html("foo \nbar") == "foo\nbar");
 }
 
+TEST_CASE("links that could run scripts keep only their text")
+{
+    CHECK(inline_html("[*a* b](javascript:alert(1))") == "<em>a</em> b");
+    CHECK(inline_html("[a](JavaScript:alert(1))") == "a");
+    CHECK(inline_html("[a](<java\tscript:alert(1)>)") == "a");
+    CHECK(inline_html("[a](<\x01 javascript:alert(1)>)") == "a");
+    CHECK(inline_html("[a](javascript&#58;alert(1))").find("href=\"javascript:") == std::string::npos);
+    CHECK(inline_html("[a](vbscript:x)") == "a");
+    CHECK(inline_html("[a](data:text/html,x)") == "a");
+    // Not a scheme, or a harmless one.
+    CHECK(inline_html("[a](docs/javascript:x)") == "<a href=\"docs/javascript:x\">a</a>");
+    CHECK(inline_html("[a](mailto:a@b.c)") == "<a href=\"mailto:a@b.c\">a</a>");
+}
+
 TEST_CASE("inline links")
 {
     CHECK(inline_html("[link](/uri \"title\")") == "<a href=\"/uri\" title=\"title\">link</a>");
@@ -140,6 +154,7 @@ TEST_CASE("images")
 
 TEST_CASE("URI autolinks")
 {
+    CHECK(inline_html("<javascript:alert(1)>") == "javascript:alert(1)");
     CHECK(inline_html("<http://foo.bar.baz>") == "<a href=\"http://foo.bar.baz\">http://foo.bar.baz</a>");
     CHECK(
         inline_html("<https://x.org/a?b=c&d>")

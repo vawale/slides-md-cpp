@@ -5,8 +5,11 @@
 #include "core/text.hpp"
 
 #include <algorithm>
+#include <array>
 #include <format>
 #include <ranges>
+#include <string>
+#include <string_view>
 
 namespace slides_md
 {
@@ -40,6 +43,22 @@ namespace slides_md
             return title.empty() ? std::string{} : std::format(R"( title="{}")", escape_html(title));
         }
 
+        // Whether following a link to `url` could run a script in the page.
+        // Browsers ignore case, and some whitespace and control characters.
+        bool is_script_url(std::string_view url)
+        {
+            std::string normalized;
+            for(const char c : url)
+            {
+                if(static_cast<unsigned char>(c) > ' ')
+                {
+                    normalized += c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c;
+                }
+            }
+            constexpr std::array<std::string_view, 3> schemes{ "javascript:", "vbscript:", "data:" };
+            return std::ranges::any_of(schemes, [&](auto scheme) { return normalized.starts_with(scheme); });
+        }
+
         void render_inline(const Inline &node, std::string &out)
         {
             std::visit(
@@ -59,6 +78,11 @@ namespace slides_md
                         out += "</strong>";
                     },
                     [&](const Link &link) {
+                        if(is_script_url(link.destination))
+                        {
+                            render_inlines(link.children, out); // only the text
+                            return;
+                        }
                         out += std::format(
                             R"(<a href="{}"{}>)", escape_html(link.destination), title_attribute(link.title));
                         render_inlines(link.children, out);
