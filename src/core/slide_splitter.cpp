@@ -51,6 +51,20 @@ namespace slides_md
         return slides;
     }
 
+    std::vector<std::size_t> slide_start_lines(std::string_view deck)
+    {
+        std::vector<std::size_t> lines;
+        std::size_t line = 0;
+        for(const auto slide : split_slides(deck))
+        {
+            lines.push_back(line);
+            // Every slide but the last ends with a newline and is followed by
+            // its separator line.
+            line += static_cast<std::size_t>(std::ranges::count(slide, '\n')) + 1;
+        }
+        return lines;
+    }
+
     namespace
     {
 

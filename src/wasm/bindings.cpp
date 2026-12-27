@@ -1,5 +1,6 @@
 #include "core/html_renderer.hpp"
 #include "core/point_cloud.hpp"
+#include "core/slide_splitter.hpp"
 
 #include <emscripten/bind.h>
 #include <emscripten/val.h>
@@ -13,6 +14,11 @@ namespace
     std::vector<std::string> render_deck(const std::string &markdown)
     {
         return slides_md::render_deck(markdown);
+    }
+
+    std::vector<std::size_t> slide_start_lines(const std::string &markdown)
+    {
+        return slides_md::slide_start_lines(markdown);
     }
 
     // Parses, downsamples and packs a PLY file (passed as a Uint8Array).
@@ -38,7 +44,9 @@ namespace
 EMSCRIPTEN_BINDINGS(slides_md)
 {
     emscripten::register_vector<std::string>("StringVector");
+    emscripten::register_vector<std::size_t>("SizeVector");
     emscripten::function("renderDeck", &render_deck);
+    emscripten::function("slideStartLines", &slide_start_lines);
     emscripten::function("packPointCloud", &pack_point_cloud);
     emscripten::constant("defaultMaxPoints", slides_md::default_max_points);
 }

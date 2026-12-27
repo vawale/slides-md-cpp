@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <string_view>
 #include <vector>
 
@@ -11,6 +12,10 @@ namespace slides_md
     // slides, except inside fenced code blocks (same fence rules as the block parser).
     // Returned views point into `deck`, which must outlive them.
     [[nodiscard]] std::vector<std::string_view> split_slides(std::string_view deck);
+
+    // The line (counting from 0) that each slide returned by split_slides(deck)
+    // starts on, i.e. the line after its separator.
+    [[nodiscard]] std::vector<std::size_t> slide_start_lines(std::string_view deck);
 
     struct SlideParts
     {

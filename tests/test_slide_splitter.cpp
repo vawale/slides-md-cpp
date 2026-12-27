@@ -2,6 +2,9 @@
 
 #include <doctest/doctest.h>
 
+#include <cstddef>
+#include <vector>
+
 using slides_md::split_slides;
 
 TEST_CASE("single slide without separator")
@@ -39,6 +42,19 @@ TEST_CASE("uses the same closing-fence rules as the block parser")
 TEST_CASE("empty deck has no slides")
 {
     CHECK(split_slides("").empty());
+}
+
+TEST_CASE("slide_start_lines gives the first line of each slide")
+{
+    using Lines = std::vector<std::size_t>;
+    using slides_md::slide_start_lines;
+    CHECK(slide_start_lines("").empty());
+    CHECK(slide_start_lines("# A") == Lines{ 0 });
+    CHECK(slide_start_lines("# A\n\n---\n\n# B\n  ---  \n# C") == Lines{ 0, 3, 6 });
+    // Empty slides count; a separator with nothing after it starts no slide.
+    CHECK(slide_start_lines("---\n---\n# C\n---\n") == Lines{ 0, 1, 2 });
+    // Separators inside fenced code don't.
+    CHECK(slide_start_lines("```\n---\n```\n---\nnext") == Lines{ 0, 4 });
 }
 
 TEST_CASE("split_notes separates speaker notes")
