@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.28)
-project(slides-md-cpp VERSION 0.1.0 LANGUAGES CXX)
+project(slides-md-cpp VERSION 0.2.0 LANGUAGES CXX)
 
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 include(CompilerOptions)
@@ -202,6 +202,7 @@ else()
 
     add_executable(slides-md src/cli/main.cpp)
     target_link_libraries(slides-md PRIVATE slides_md_cli_lib)
+    target_compile_definitions(slides-md PRIVATE "SLIDES_MD_VERSION=\"${PROJECT_VERSION}\"")
     slides_md_set_compiler_options(slides-md)
     # Link the C++ runtime statically so the binary runs on systems with an
     # older libstdc++ (only glibc is needed).

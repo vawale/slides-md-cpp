@@ -24,7 +24,7 @@
 namespace
 {
 
-    constexpr std::string_view version = "0.1.0";
+    constexpr std::string_view version = SLIDES_MD_VERSION; // from CMakeLists.txt
 
     constexpr int exit_failure = 1;
     constexpr int exit_usage = 2;

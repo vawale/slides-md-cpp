@@ -67,15 +67,19 @@ cmake --preset release && cmake --build --preset release
 ```
 
 Release binaries are built in an AlmaLinux 9 container with GCC 15, so they run on any
-x86-64 Linux with glibc 2.34 or newer. The same build runs locally (writes `dist/slides-md`):
+x86-64 Linux with glibc 2.34 or newer. The same build runs locally (writes `dist/slides-md`
+and the archive for the release):
 
 ```sh
 podman run --rm -v "$PWD:/src:Z" -w /src almalinux:9 ci/build-release.sh
 ```
 
 Use a clean checkout: a `build/release` directory configured on the host makes it fail.
-Pushing a `v*` tag runs the same script in GitHub Actions
-(`.github/workflows/release.yml`).
+
+To release version X.Y.Z: set it in `project()` in `CMakeLists.txt`, write the release notes in
+`docs/releases/vX.Y.Z.md`, commit and push, then push the tag `vX.Y.Z`. GitHub Actions
+(`.github/workflows/release.yml`) runs the same script and publishes a GitHub release with
+those notes and the archive.
 
 ## Formatting and static analysis
 

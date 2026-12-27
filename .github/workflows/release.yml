@@ -1,11 +1,15 @@
-# Builds the slides-md CLI for Linux x86-64 when a version tag is pushed
-# (git tag v0.1.0 && git push origin v0.1.0) and uploads it as an artifact.
+# Builds the slides-md CLI for Linux x86-64 and, when a version tag is pushed
+# (git tag v0.2.0 && git push origin v0.2.0), publishes it as a GitHub release
+# with the notes in docs/releases/<tag>.md. A manual run only builds.
 name: release
 
 on:
   push:
     tags: ["v*"]
   workflow_dispatch: # also allow manual runs from the Actions tab
+
+permissions:
+  contents: read
 
 jobs:
   linux:
@@ -15,13 +19,36 @@ jobs:
     container: almalinux:9
     steps:
       - uses: actions/checkout@v7
+      # Before the long build: a tag must match the version and have notes.
+      - name: Check the version
+        if: github.ref_type == 'tag'
+        run: |
+          grep -qF "project(slides-md-cpp VERSION ${GITHUB_REF_NAME#v} " CMakeLists.txt \
+            || { echo "::error::CMakeLists.txt has another version than $GITHUB_REF_NAME"; exit 1; }
+          test -s "docs/releases/$GITHUB_REF_NAME.md" \
+            || { echo "::error::docs/releases/$GITHUB_REF_NAME.md is missing"; exit 1; }
       - name: Build and test
         run: ci/build-release.sh
       - uses: actions/upload-artifact@v7
         with:
-          name: slides-md-linux-x86_64-${{ github.ref_name }}
-          path: |
-            dist/slides-md
-            LICENSE
-            third_party/highlight.js/LICENSE
+          name: slides-md-linux-x86_64
+          path: dist/slides-md-linux-x86_64.tar.gz
           if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: linux
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: slides-md-linux-x86_64
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" slides-md-linux-x86_64.tar.gz --verify-tag \
+            --title "slides-md $GITHUB_REF_NAME" --notes-file "docs/releases/$GITHUB_REF_NAME.md"

@@ -38,3 +38,9 @@ strip dist/slides-md
 file dist/slides-md
 ldd dist/slides-md
 dist/slides-md --version
+
+# The archive attached to GitHub releases.
+cp LICENSE dist/LICENSE
+cp third_party/highlight.js/LICENSE dist/highlight.js-LICENSE
+tar -czf dist/slides-md-linux-x86_64.tar.gz -C dist --owner=0 --group=0 \
+    slides-md LICENSE highlight.js-LICENSE
