@@ -89,6 +89,8 @@
       const kept = new Set(next);
       const known = new Set(slides);
       if (shown && !kept.has(shown)) {
+        const replacement = next[Math.max(0, Math.min(index, next.length - 1))];
+        if (replacement && !known.has(replacement)) adoptWidgets(shown, replacement);
         forEachWidget(shown, 'unmount');
         shown = null;
       }
@@ -182,6 +184,20 @@
     addEventListener('hashchange', () => show(indexFromHash()));
     show(indexFromHash());
     return { show, update };
+  }
+
+  // Moves the running widgets of `from` into `to`, an edited version of the same
+  // slide, in place of its widgets with the same attributes. If only options
+  // changed, a point cloud is recreated but its data is not loaded again.
+  function adoptWidgets(from, to) {
+    const signature = ({ dataset: { status, message, ...attributes } }) => JSON.stringify(attributes);
+    const sameData = (a, b) => a.dataset.src === b.dataset.src && a.dataset.maxPoints === b.dataset.maxPoints;
+    for (const widget of to.querySelectorAll('.widget[data-kind]')) {
+      const running = [...from.querySelectorAll('.widget[data-kind]')];
+      const same = running.find((other) => signature(other) === signature(widget));
+      if (same) widget.replaceWith(same);
+      else widget.cloudPromise = running.find((other) => sameData(other, widget))?.cloudPromise;
+    }
   }
 
   // ---- Speaker view ---------------------------------------------------------
@@ -468,6 +484,7 @@
 
   widgets.pointcloud = {
     async mount(el) {
+      if (el.mountToken) return; // already running: moved here from an edited slide
       const token = {};
       el.mountToken = token;
       if (el.dataset.height) el.style.height = `${Number.parseFloat(el.dataset.height)}px`;
